@@ -24,8 +24,9 @@ COMPACT_SHA = "e57c89acbaaddd0545e4927e1eeb6f8616dac6a95bd1a792f458d9aeaa7baad5"
 ADAPTIVE_SHA = "a8a806202d448f29516602ee01452ada8e5305ecfc73757a2a4b71e8f3318b1e"
 RECORD_SHA = "bce393d3fc31e1e1726603772f7b2ad6d214bd022a36bd0a99eeabb04a4bce45"
 REF_SHA = "a15d5289b725cff763293d9e538482148159cc1645a7689cbdeedf0be5c9bf1e"
+FIRST_SHA = "07a8fa342a6182de50693cd48a27bac2b981d60e09d3f2b52c21c72a7a5a2001"
 DEFAULT_ENGINE = "r01"
-ENGINES = ("r01", "r02", "r03", "r04", "r05", "r06")
+ENGINES = ("r01", "r02", "r03", "r04", "r05", "r06", "r07")
 
 
 def sha(data):
@@ -81,6 +82,12 @@ def ref_engine():
                        evidence=_evidence, sys=SimpleNamespace(path=[]))
 
 
+@lru_cache(maxsize=1)
+def first_engine():
+    return load_frozen("first_wiki/first.py", FIRST_SHA, source_wiki=_archive,
+                       evidence=_evidence, sys=SimpleNamespace(path=[]))
+
+
 def logical(name):
     ref = PurePosixPath(name)
     if not name or not ref.parts or ref.is_absolute() or PureWindowsPath(name).drive or ".." in ref.parts or "\\" in name or "\x00" in name:
@@ -106,9 +113,10 @@ class WikiMemory:
             raise ValueError("Unknown wiki-memory engine")
         self._engine = engine
         self._compact = compact_engine() if engine == "r02" else None
-        self._adaptive = adaptive_engine() if engine in ("r03","r04") else None
+        self._adaptive = adaptive_engine() if engine in ("r03","r04","r07") else None
         self._records = record_engine() if engine == "r05" else None
         self._refs = ref_engine() if engine == "r06" else None
+        self._first = first_engine() if engine == "r07" else None
         root = Path(store).resolve()
         if engine != "r01":
             root = root / "engines" / engine
@@ -216,7 +224,15 @@ class WikiMemory:
                     shadow.rename(self.generations / generation)
                 return generation, view, anchors, {"branch":branch, "matched":matched, "coverage":coverage}
             view, anchors = _evidence.render(memory,prompt,work)
-            return memory.name, view, anchors, {"branch":"r01","matched":matched}
+            extra = {"branch":"r01","matched":matched}
+            if self._first is not None:
+                opening = self._first.project(memory, work, view)
+                if opening is not None:
+                    previous = view
+                    view, anchors = opening
+                    extra["first_wiki"] = {"prior_index_sha256":sha(previous.encode("utf-8")),
+                                           "sources":len(anchors)}
+            return memory.name, view, anchors, extra
         if self._compact is not None:
             view, anchors, coverage = self._compact.Book(memory).render(memory,prompt,work)
             return memory.name, view, anchors, {"coverage":coverage}
