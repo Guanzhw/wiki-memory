@@ -9,6 +9,9 @@ from unittest.mock import patch
 
 import judge_r07 as audit
 import export_evidence as evidence
+import judge
+import incumbent_reference as prior
+from test_judge import report
 
 
 class DoubleProofTests(unittest.TestCase):
@@ -78,6 +81,32 @@ class DoubleProofTests(unittest.TestCase):
         with patch.object(self,"docs",bad),self.assertRaisesRegex(ValueError,"fresh"):self.check_live()
         self.binder.write_text("tampered")
         with self.assertRaisesRegex(ValueError,"form or binder"):self.check_live()
+
+    def test_published_normal_decision_and_separate_file(self):
+        normal={role:report("fixture-"+role,1000 if role=="reference" else 600 if role=="incumbent" else 500)
+                for role in audit.ROLES}
+        for role,doc in normal.items():
+            doc["evaluation_manifest_sha256"]=audit.FORM_SHA
+            feedback=doc["projects"]["feedback"]
+            feedback.update({k:v for k,v in self.docs[role]["projects"]["feedback"].items() if k!="actions"})
+            path=Path(feedback["origin"])/"confirmation"/"ledger.sqlite3"
+            positions={a["event"]:a["position"] for a in feedback["actions"]}
+            for key in audit.KEYS:self.samples[path]["checks"][key]["position"]=positions[key]
+        validation=self.root/"validation/r07"
+        validation.mkdir(parents=True)
+        (validation/"freeze.json").write_bytes(self.form.read_bytes())
+        (validation/"bind_receipt.py").write_bytes(self.binder.read_bytes())
+        dest=self.root/"out"
+        with patch.object(audit,"ROOT",self.root),patch.object(audit,"invoke_binder",self.invoke), \
+             patch.object(judge,"verified",side_effect=lambda p,r:normal[r]), \
+             patch.object(prior,"verified_incumbent",return_value=normal["incumbent"]):
+            result=audit.publish("ref","candidate","parent",dest)
+        expected=(json.dumps(judge.decide(normal),ensure_ascii=False,indent=2)+"\n").encode()
+        self.assertEqual(expected,(dest/"decision.json").read_bytes())
+        proof=json.loads((dest/audit.FILENAME).read_text())
+        self.assertEqual(6,sum(len(v["checks"]) for v in proof["conditions"].values()))
+        self.assertEqual(proof["decision_sha256"],audit.sha(dest/"decision.json"))
+        self.assertEqual(result,judge.decide(normal))
 
     def test_subprocess_contract_and_exporter_pins(self):
         stub=self.root/"sample-binder.py"

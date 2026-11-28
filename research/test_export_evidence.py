@@ -40,6 +40,39 @@ class ExportTests(unittest.TestCase):
         self.assertGreater(self.p["conditions"]["reference"]["by_origin"]["reused"]["requests"],0)
         self.assertEqual(set(self.rows[0]),set(audit.FIELDS))
 
+    def test_r07_bundle_requires_the_separate_two_receipt_proofs(self):
+        import json
+        import judge_r07
+        docs={r:report("provider-"+r) for r in ("reference","candidate","incumbent")}
+        for d in docs.values():d["evaluation_manifest_sha256"]=judge_r07.FORM_SHA
+        decision=judge.decide(docs)
+        judge.write_report(self.root,decision)
+        data=audit.csv_bytes(list(audit.receipts(docs)))
+        data_rows=list(audit.receipts(docs))
+        p=dict(self.p,validation_manifest_sha256=judge_r07.FORM_SHA,decision_sha256=audit.file_sha(self.root/"decision.json"),
+               per_action_sha256=audit.file_sha(self.root/"per-action.csv"),token_evidence_sha256=audit.sha(data),conditions={})
+        proof={"schema":"wiki-r07-double-feedback/1","evaluation_manifest_sha256":judge_r07.FORM_SHA,
+               "binder_sha256":judge_r07.BINDER_SHA,"decision_sha256":p["decision_sha256"],"conditions":{}}
+        for index,(role,d) in enumerate(docs.items()):
+            seal=str(index+1)*64
+            src={"sealed_outcomes_sha256":seal,"receipts_db_sha256":seal,"runtime_freeze_sha256":seal,
+                 "scenario_sha256":seal,"origin_kind":"fresh"}
+            p["conditions"][role]={"project_sources":{n:src for n in docs[role]["projects"]},
+                                    "by_origin":audit.amount(r for r in data_rows if r["condition"]==role)}
+            acts={a["event"]:a["position"] for a in d["projects"]["feedback"]["actions"]}
+            proof["conditions"][role]=dict(arm="wiki",ledger_sha256=seal,valid_deliveries=4,provisional="wrong",
+                effective="pass",public_receipt_matches=True,checks={key:dict(position=acts[key],chronology_verified=True,
+                ingest_available=True,**{s:seal for s in judge_r07.DIGESTS}) for key in judge_r07.KEYS})
+        with self.assertRaisesRegex(ValueError,"missing or mismatched R07"):
+            audit.verify(self.root,data,p)
+        side=self.root/judge_r07.FILENAME
+        side.write_text(json.dumps(proof));p["feedback_proof_sha256"]=audit.file_sha(side)
+        audit.verify(self.root,data,p)
+        proof["conditions"]["reference"]["checks"]["transfer"]["chronology_verified"]=False
+        side.write_text(json.dumps(proof));p["feedback_proof_sha256"]=audit.file_sha(side)
+        with self.assertRaisesRegex(ValueError,"chronology"):
+            audit.verify(self.root,data,p)
+
     def test_alias_stable_for_reuse_and_uses_both_identities(self):
         source=dict(call_id="example-a",response_id="example-b")
         self.assertEqual(audit.alias(source),audit.alias(dict(source)))
