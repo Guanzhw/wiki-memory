@@ -1,0 +1,44 @@
+{
+  "status": "incomplete",
+  "selected": null,
+  "goal_met": null,
+  "pending": {
+    "reference": {
+      "status": "incomplete",
+      "submitted_status": {
+        "wrong": 3
+      },
+      "request_status": {
+        "settled": 53,
+        "pre_send_error": 1
+      },
+      "known_settled": {
+        "covered_requests": 53,
+        "input_tokens": 453873,
+        "output_tokens": 35789,
+        "upper_nanodollars": 74628625
+      },
+      "final_total_tokens": null,
+      "final_score": null
+    },
+    "candidate": {
+      "status": "incomplete",
+      "submitted_status": {
+        "wrong": 6,
+        "pass": 3
+      },
+      "request_status": {
+        "settled": 62,
+        "pre_send_error": 3
+      },
+      "known_settled": {
+        "covered_requests": 62,
+        "input_tokens": 519296,
+        "output_tokens": 15549,
+        "upper_nanodollars": 72686500
+      },
+      "final_total_tokens": null,
+      "final_score": null
+    }
+  }
+}
