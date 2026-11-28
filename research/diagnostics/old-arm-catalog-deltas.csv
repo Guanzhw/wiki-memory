@@ -1,0 +1,17 @@
+round,arm,guest,day,slot,public_value
+r01,reference,1,2,accommodation,-
+r01,reference,2,2,accommodation,-
+r01,reference,3,2,accommodation,-
+r01,reference,4,2,accommodation,-
+r01,reference,5,2,accommodation,-
+r02,reference,1,2,accommodation,-
+r02,reference,2,2,accommodation,-
+r02,reference,3,2,accommodation,-
+r02,reference,4,2,accommodation,-
+r02,reference,5,2,accommodation,-
+r03,reference,1,2,accommodation,-
+r03,reference,2,2,accommodation,-
+r03,reference,3,2,accommodation,-
+r03,reference,4,2,accommodation,-
+r03,reference,5,2,accommodation,-
+r03,candidate,5,3,breakfast,Spooky Sky
