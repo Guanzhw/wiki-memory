@@ -25,7 +25,7 @@ ADAPTIVE_SHA = "a8a806202d448f29516602ee01452ada8e5305ecfc73757a2a4b71e8f3318b1e
 RECORD_SHA = "bce393d3fc31e1e1726603772f7b2ad6d214bd022a36bd0a99eeabb04a4bce45"
 REF_SHA = "a15d5289b725cff763293d9e538482148159cc1645a7689cbdeedf0be5c9bf1e"
 FIRST_SHA = "07a8fa342a6182de50693cd48a27bac2b981d60e09d3f2b52c21c72a7a5a2001"
-DEFAULT_ENGINE = "r01"
+DEFAULT_ENGINE = "r07"
 ENGINES = ("r01", "r02", "r03", "r04", "r05", "r06", "r07")
 
 
@@ -106,9 +106,15 @@ def clone_file(src, dest):
 class WikiMemory:
     """A host binds one local root and a logical project. Sessions pin immutable views."""
 
-    def __init__(self, store, project, *, engine=DEFAULT_ENGINE):
+    def __init__(self, store, project, *, engine=None):
         if not isinstance(project, str) or not project:
             raise ValueError("A project key is required")
+        root = Path(store).resolve()
+        project_dir = Path("projects") / sha(project.encode("utf-8"))
+        if engine is None:
+            legacy_db = root / project_dir / "sessions.sqlite3"
+            default_db = root / "engines" / DEFAULT_ENGINE / project_dir / "sessions.sqlite3"
+            engine = "r01" if legacy_db.is_file() and not default_db.is_file() else DEFAULT_ENGINE
         if engine not in ENGINES:
             raise ValueError("Unknown wiki-memory engine")
         self._engine = engine
@@ -117,10 +123,9 @@ class WikiMemory:
         self._records = record_engine() if engine == "r05" else None
         self._refs = ref_engine() if engine == "r06" else None
         self._first = first_engine() if engine == "r07" else None
-        root = Path(store).resolve()
         if engine != "r01":
             root = root / "engines" / engine
-        self.root = root / "projects" / sha(project.encode("utf-8"))
+        self.root = root / project_dir
         self.generations = self.root / "generations"
         self.generations.mkdir(parents=True, exist_ok=True)
         self.db = self.root / "sessions.sqlite3"
@@ -329,7 +334,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--store",type=Path,required=True)
     parser.add_argument("--project",required=True)
-    parser.add_argument("--engine",choices=ENGINES,default=DEFAULT_ENGINE)
+    parser.add_argument("--engine",choices=ENGINES,
+                        help="Defaults to r07 for new projects and preserves existing r01-only projects")
     opts = parser.parse_args()
     project = WikiMemory(opts.store, opts.project, engine=opts.engine)
     for line in sys.stdin:

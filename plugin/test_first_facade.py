@@ -19,6 +19,37 @@ class FirstFacadeTests(SwitchingFixture, unittest.TestCase):
     engine = "r07"
     adapter_folder = "first_wiki"
 
+    def test_default_reopens_r01_only_projects_and_creates_new_projects_in_r07(self):
+        def cli(project, *messages):
+            cmd = [sys.executable,"-IB",str(ROOT/"plugin/wiki_memory.py"),"--store",str(self.store),"--project",project]
+            result = subprocess.run(cmd,cwd=self.root,input="".join(json.dumps(m)+"\n" for m in messages),
+                                    text=True,capture_output=True,check=True)
+            replies = [json.loads(line) for line in result.stdout.splitlines()]
+            self.assertTrue(all(reply["ok"] for reply in replies),replies)
+            return [reply["result"] for reply in replies]
+
+        legacy = WikiMemory(self.store,"legacy",engine="r01")
+        saved = legacy.ingest(b"Copper test recorded in the old project.")
+        legacy.prepare("existing","Copper test")
+        request = {"op":"read","session":"existing","ref":saved["source_path"]}
+        self.assertEqual(cli("legacy",request),["Copper test recorded in the old project."])
+        self.assertEqual(WikiMemory(self.store,"legacy").read(saved["source_path"],"existing"),cli("legacy",request)[0])
+
+        source = "# Copper\r\nMixed blue and grey.\r\n"
+        _, new_view = cli("new",{"op":"ingest","source":source},
+                           {"op":"prepare","session":"fresh","prompt":"Copper"})
+        self.assertEqual(new_view["first_wiki"]["sources"],1)
+        self.assertEqual(WikiMemory(self.store,"new").read("INDEX.md","fresh"),new_view["index"])
+        self.assertEqual(WikiMemory(self.store,"new",engine="r07").read("INDEX.md","fresh"),new_view["index"])
+        # Both states exist for a single key. Explicit binding still opens either one.
+        new_version = WikiMemory(self.store,"legacy",engine="r07")
+        self.assertEqual(new_version.list_files(),["INDEX.md"])
+        new_version.ingest(b"The new project branch.")
+        self.assertEqual(WikiMemory(self.store,"legacy").list_files(),new_version.list_files())
+        self.assertEqual(cli("legacy",{"op":"list"}),[new_version.list_files()])
+        self.assertEqual(WikiMemory(self.store,"legacy",engine="r01").read(saved["source_path"],"existing"),
+                         "Copper test recorded in the old project.")
+
     def compare_first(self, session, files):
         shutil.rmtree(self.work)
         self.work.mkdir()
