@@ -1,0 +1,17 @@
+{"actor": "A", "session": "c0d9716e1eb243ad8b96ae7310bdc4c1-A", "stage": "a-initial", "request": 1, "event": "request"}
+{"actor": "A", "session": "c0d9716e1eb243ad8b96ae7310bdc4c1-A", "stage": "a-initial", "request": 2, "event": "request"}
+{"actor": "A", "session": "c0d9716e1eb243ad8b96ae7310bdc4c1-A", "stage": "a-initial", "request": 2, "event": "read_delivered", "ref": "routing", "revision": "516974dc3fc8e5c0a0ca0e73bbe150de001035b4764c404e678d8461d5eed00b", "nonempty": true}
+{"actor": "A", "session": "c0d9716e1eb243ad8b96ae7310bdc4c1-A", "stage": "a-initial", "request": 2, "event": "submitted"}
+{"actor": "B", "session": "c0d9716e1eb243ad8b96ae7310bdc4c1-B", "stage": "b-maintenance", "request": 1, "event": "request"}
+{"actor": "B", "session": "c0d9716e1eb243ad8b96ae7310bdc4c1-B", "stage": "b-maintenance", "request": 1, "event": "edited", "ref": "routing", "revision": "0232ecee19d9e6bb0a81e1b43eb3d9380686e74bf7da296f96ff2d25737acf1a"}
+{"actor": "B", "session": "c0d9716e1eb243ad8b96ae7310bdc4c1-B", "stage": "b-maintenance", "request": 2, "event": "request"}
+{"actor": "B", "session": "c0d9716e1eb243ad8b96ae7310bdc4c1-B", "stage": "b-maintenance", "request": 2, "event": "edited", "ref": "routing", "revision": "6675257f40a4d9113fd4fc97895ae2b2f357b459a6212f6f3b1047422347364b"}
+{"actor": "B", "session": "c0d9716e1eb243ad8b96ae7310bdc4c1-B", "stage": "b-maintenance", "request": 3, "event": "request"}
+{"actor": "B", "session": "c0d9716e1eb243ad8b96ae7310bdc4c1-B", "stage": "b-maintenance", "request": 3, "event": "edited", "ref": "bulletin", "revision": "3ea9ce59e144d9aec31374ed96f9917f4031231b966d273e5a18cd5ca2795588"}
+{"actor": "B", "session": "c0d9716e1eb243ad8b96ae7310bdc4c1-B", "stage": "b-maintenance", "request": 4, "event": "request"}
+{"actor": "B", "session": "c0d9716e1eb243ad8b96ae7310bdc4c1-B", "stage": "b-maintenance", "request": 4, "event": "submitted"}
+{"actor": "A", "session": "c0d9716e1eb243ad8b96ae7310bdc4c1-A", "stage": "a-continuation", "request": 3, "event": "request"}
+{"actor": "A", "session": "c0d9716e1eb243ad8b96ae7310bdc4c1-A", "stage": "a-continuation", "request": 3, "event": "notice_delivered", "ref": "routing", "revision": "6675257f40a4d9113fd4fc97895ae2b2f357b459a6212f6f3b1047422347364b"}
+{"actor": "A", "session": "c0d9716e1eb243ad8b96ae7310bdc4c1-A", "stage": "a-continuation", "request": 4, "event": "request"}
+{"actor": "A", "session": "c0d9716e1eb243ad8b96ae7310bdc4c1-A", "stage": "a-continuation", "request": 4, "event": "read_delivered", "ref": "routing", "revision": "6675257f40a4d9113fd4fc97895ae2b2f357b459a6212f6f3b1047422347364b", "nonempty": true}
+{"actor": "A", "session": "c0d9716e1eb243ad8b96ae7310bdc4c1-A", "stage": "a-continuation", "request": 4, "event": "submitted"}
