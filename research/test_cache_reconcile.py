@@ -4,6 +4,7 @@ from dataclasses import replace
 import json
 from pathlib import Path
 import sqlite3
+import sys
 import tempfile
 import time
 import unittest
@@ -153,6 +154,32 @@ class ReconciliationTest(unittest.TestCase):
                      {"input":[{"content":[{"prompt_cache_breakpoint":{"ttl":"12h"}}]}]}):
             with self.assertRaisesRegex(cr.ReconciliationError,"cache-write price"):
                 cr.check_forward_price(data)
+
+    def test_wave_entry_binds_same_budget_and_freezes_wrapper_offline(self):
+        # Instantiate the wired class in the fake wave entry point, intercepting the
+        # caller before any paid host is initialized or any provider key is read.
+        self.record()
+        kwargs=cr.calibrated_class(self.base,self.path,self.proof,old_ledger=self.old)
+        original_sys_path=sys.path.copy()
+        self.addCleanup(lambda:sys.path.__setitem__(slice(None),original_sys_path))
+        sys.path.insert(0,str(cr.FAST))
+        import governed_proxy
+        with patch.dict(sys.modules),patch.object(sys,"argv",["cache_reconcile.py"]),patch.object(governed_proxy,"OpenAI",governed_proxy.OpenAI), \
+             patch.object(cr,"legacy_check"),patch.object(cr,"verify",wraps=cr.verify) as verify, \
+             patch.object(cr,"calibrated_class",return_value=kwargs),patch.object(cr.runpy,"run_path") as wave:
+            original_verify=verify._mock_wraps
+            verify.side_effect=lambda *args: original_verify(self.path,self.proof) if not args else original_verify(*args)
+            def launched(script,run_name):
+                self.assertEqual(Path(script),cr.ROOT/"run_wave.py")
+                self.assertEqual(run_name,"__main__")
+                self.assertEqual(sys.argv[-2:],["--dependency",str(Path(cr.__file__).resolve())])
+                from budget import Budget
+                with contextlib.closing(Budget()) as guard:
+                    self.assertEqual(guard.status()["settled_repricing_reduction_nanos"],156200)
+                self.assertEqual(governed_proxy.OpenAI.__name__,"OriginalRatesOnly")
+            wave.side_effect=launched
+            cr.cli(["wave","run","--split","dev"])
+            wave.assert_called_once()
 
     def test_expiry_remains_enforced(self):
         self.record()
