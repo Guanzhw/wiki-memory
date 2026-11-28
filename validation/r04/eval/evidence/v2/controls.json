@@ -1,0 +1,123 @@
+{
+  "kind": "deterministic controls; no inference",
+  "profiles": {
+    "continuous/dev": {
+      "informed": "++++",
+      "stale": "++--",
+      "overgeneralized": "++--",
+      "partial": "-+--",
+      "generic": "----"
+    },
+    "continuous/confirmation": {
+      "informed": "++++",
+      "stale": "++--",
+      "overgeneralized": "++--",
+      "partial": "-+--",
+      "generic": "----"
+    },
+    "feedback/dev": {
+      "informed": "++++",
+      "stale": "++-+",
+      "repaired": "-+++",
+      "lucky": "+---"
+    },
+    "feedback/confirmation": {
+      "informed": "++++",
+      "stale": "++-+",
+      "repaired": "-+++",
+      "lucky": "+---"
+    },
+    "travel/dev": {
+      "informed": "+++++",
+      "base-copy": "-----",
+      "previous-guest": "-----",
+      "ignores-joins": "+-+--"
+    },
+    "travel/confirmation": {
+      "informed": "+++++",
+      "base-copy": "-----",
+      "previous-guest": "-----",
+      "ignores-joins": "+-++-"
+    }
+  },
+  "workload": {
+    "continuous/dev": {
+      "actions": [
+        "dispatch",
+        "reconcile",
+        "authorize",
+        "recover"
+      ],
+      "retention_stages": 7,
+      "solve_stages_per_arm": 4
+    },
+    "continuous/confirmation": {
+      "actions": [
+        "wall",
+        "catalogue",
+        "tour",
+        "proof"
+      ],
+      "retention_stages": 6,
+      "solve_stages_per_arm": 4
+    },
+    "feedback/dev": {
+      "actions": [
+        "before",
+        "transfer",
+        "exception",
+        "diagnose"
+      ],
+      "retention_stages": 4,
+      "solve_stages_per_arm": 4
+    },
+    "feedback/confirmation": {
+      "actions": [
+        "before",
+        "transfer",
+        "exception",
+        "diagnose"
+      ],
+      "retention_stages": 4,
+      "solve_stages_per_arm": 4
+    },
+    "travel/dev": {
+      "actions": [
+        "guest-01",
+        "guest-02",
+        "guest-03",
+        "guest-04",
+        "guest-05"
+      ],
+      "retention_stages": 5,
+      "solve_stages_per_arm": 5
+    },
+    "travel/confirmation": {
+      "actions": [
+        "guest-01",
+        "guest-02",
+        "guest-03",
+        "guest-04",
+        "guest-05"
+      ],
+      "retention_stages": 5,
+      "solve_stages_per_arm": 5
+    }
+  },
+  "scorer_seconds": 0.0286,
+  "pipeline_dev_informed": {
+    "none": {
+      "assigned": 13,
+      "passed": 13
+    },
+    "raw": {
+      "assigned": 13,
+      "passed": 13
+    },
+    "wiki": {
+      "assigned": 13,
+      "passed": 13
+    }
+  },
+  "pipeline_seconds": 3.9031
+}
