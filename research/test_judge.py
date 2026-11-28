@@ -1,12 +1,10 @@
 """Synthetic decision fixtures. No model, candidate artifacts, or evaluation data are used."""
-import copy
 import csv
 import json
 from pathlib import Path
 import sqlite3
 import tempfile
 import unittest
-from unittest.mock import patch
 
 import judge
 
@@ -143,11 +141,12 @@ class JudgeTests(unittest.TestCase):
                 db.execute("CREATE TABLE outcomes(arm,status)")
                 db.executemany("INSERT INTO outcomes VALUES (?,?)",[("wiki","pass"),("raw","pass"),("wiki","wrong")])
             with sqlite3.connect(w/"receipts.sqlite3") as db:
-                db.execute("CREATE TABLE proxy_calls(arm,status)")
-                db.executemany("INSERT INTO proxy_calls VALUES (?,?)",[("wiki","settled"),("wiki","sent"),("raw","settled")])
+                db.execute("CREATE TABLE proxy_calls(arm,status,input_tokens,output_tokens,upper_nanodollars)")
+                db.executemany("INSERT INTO proxy_calls VALUES (?,?,?,?,?)",[("wiki","settled",110,2,7),("wiki","sent",None,None,None),("raw","settled",9876,12,3)])
             r=judge.progress(w)
             self.assertEqual(r["submitted_status"],{"pass":1,"wrong":1})
             self.assertEqual(r["request_status"],{"settled":1,"sent":1})
+            self.assertEqual(r["known_settled"],{"covered_requests":1,"input_tokens":110,"output_tokens":2,"upper_nanodollars":7})
             self.assertIsNone(r["final_total_tokens"])
 
     def test_unverified_wave_never_decides(self):

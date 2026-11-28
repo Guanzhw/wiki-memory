@@ -23,7 +23,7 @@ def require(condition, message):
 
 
 def summary_path(path):
-    return path / "effective-summary.json" if path.is_dir() or not path.suffix else path
+    return path if path.suffix == ".json" and not path.is_dir() else path / "effective-summary.json"
 
 
 def read(path):
@@ -42,12 +42,19 @@ def progress(path):
             with wave.study.db_at(shard, True) as db:
                 statuses.update(s[0] for s in db.execute("SELECT status FROM outcomes WHERE arm='wiki'"))
     sends = Counter()
+    settled = None
     receipts = directory / "receipts.sqlite3"
     if receipts.is_file():
         with wave.study.db_at(receipts, True) as db:
             sends.update(s[0] for s in db.execute("SELECT status FROM proxy_calls WHERE arm='wiki'"))
+            cols = set(row[1] for row in db.execute("PRAGMA table_info(proxy_calls)"))
+            if set(FIELDS) <= cols:
+                values = db.execute("SELECT COUNT(*), SUM(input_tokens), SUM(output_tokens), SUM(upper_nanodollars) "
+                                    "FROM proxy_calls WHERE arm='wiki' AND status='settled' AND input_tokens IS NOT NULL "
+                                    "AND output_tokens IS NOT NULL AND upper_nanodollars IS NOT NULL").fetchone()
+                settled = dict(zip(("covered_requests", *FIELDS), values))
     return {"status": "incomplete", "submitted_status": dict(statuses), "request_status": dict(sends),
-            "final_total_tokens": None, "final_score": None}
+            "known_settled": settled, "final_total_tokens": None, "final_score": None}
 
 
 def verified(path, role):
@@ -62,7 +69,10 @@ def verified(path, role):
     projects = doc["projects"]
     require(set(projects) == set(FAMILIES), f"{role}: incomplete scenario coverage")
     fresh = Path(projects["feedback"]["origin"]).resolve()
-    if not reference:
+    if reference:
+        reused = {Path(projects[n]["origin"]).resolve() for n in FAMILIES if n != "feedback"}
+        require(len(reused) == 1 and fresh not in reused, "composite reference must use one historical donor")
+    else:
         require(fresh == path.parent, f"{role}: candidate summary names a different source run")
     root, manifest, pin = wave.validation(Path(read(fresh / "freeze.json")["eval_root"]), doc["split"])
     require(pin == doc["evaluation_manifest_sha256"], f"{role}: validation seal mismatch")
@@ -163,7 +173,14 @@ def inspect(doc):
     total = sum(phase_cost.values(), Counter())
     for field in ("requests", *FIELDS):
         require(doc["cost"][field] == total[field], f"physical receipt sum differs: {field}")
-    metrics = {"primary_pass": primary, "primary_assigned": 12, "all_pass": all_pass, "all_assigned": 13,
+    family_scores = {}
+    for name in FAMILIES:
+        family = [row for row in scored.values() if row["project"] == name]
+        primary_rows = [row for row in family if row["primary"]]
+        family_scores[name] = {"pass": sum(row["grade"] == "pass" for row in family), "assigned": len(family),
+                               "primary_pass": sum(row["grade"] == "pass" for row in primary_rows),
+                               "primary_assigned": len(primary_rows)}
+    metrics = {"families": family_scores, "primary_pass": primary, "primary_assigned": 12, "all_pass": all_pass, "all_assigned": 13,
                "all_perfect": all_pass == 13, "total_tokens": total["input_tokens"] + total["output_tokens"],
                "cost": {phase: {k: values[k] for k in ("stages", "local_stages", "requests", *FIELDS)}
                         for phase, values in phase_cost.items()}}
