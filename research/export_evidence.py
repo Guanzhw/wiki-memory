@@ -17,6 +17,7 @@ NUMBERS = FIELDS[-5:]
 ARMS = ("reference", "candidate", "incumbent")
 PROJECTS = ("continuous", "feedback", "travel")
 MODEL = "gpt-6-luna"
+R07_FORM = "55cc285344be169d1fbc1aff651e9a8b2c165862dc09f72ba695b6ddd8a49a1c"
 CODEX = Path("/opt/codex/bin/codex")
 HEX = re.compile(r"[0-9a-f]{64}\Z")
 
@@ -154,6 +155,16 @@ def verify(directory, csv_data=None, provenance=None):
             for sub in ("cached_tokens","reasoning_tokens"):
                 check(stats_phase[sub+"_covered_requests"]==calc["requests"]
                       and (stats_phase[sub+"_known"] or 0)==calc[sub], "partial token subset coverage")
+    if decision["evaluation_manifest_sha256"]==R07_FORM:
+        import importlib.util
+        spec=importlib.util.spec_from_file_location("portable_r07_feedback",Path(__file__).with_name("judge_r07.py"))
+        audit=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(audit)
+        sidecar=directory/audit.FILENAME
+        check(sidecar.is_file() and p.get("feedback_proof_sha256")==file_sha(sidecar),
+              "missing or mismatched R07 double-feedback proof")
+        seals={role:p["conditions"][role]["project_sources"]["feedback"]["sealed_outcomes_sha256"] for role in conditions}
+        audit.verify_public(load(sidecar),decision,p["decision_sha256"],seals)
     denom=conditions["reference"]["total_tokens"]
     num=conditions["candidate"]["total_tokens"]
     check(denom==decision["original_wiki_tokens"] and num==decision["candidate_tokens"]
@@ -224,6 +235,8 @@ def export(round_id):
     data=csv_bytes(rows)
     p=metadata(docs,rows,directory)
     p["token_evidence_sha256"]=sha(data)
+    if frozen["evaluation_manifest_sha256"]==R07_FORM:
+        p["feedback_proof_sha256"]=file_sha(directory/"feedback-proof.json")
     stats=verify(directory,data,p)
     write_file(directory/"token-evidence.csv",data)
     write_file(directory/"provenance.json",encode(p))
