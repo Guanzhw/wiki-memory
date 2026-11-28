@@ -14,6 +14,8 @@ SPLIT = "confirmation"
 UNCHANGED = ("continuous", "travel")
 BUDGET_WRAPPER = "research/cache_reconcile.py"
 BUDGET_WRAPPER_SHA = "d7486196caba09ee5d88974b8f05e72768541392b3dc6c27a86dd4486676fb7b"
+BUDGET_EXTENSION = "research/cache_r04.py"
+BUDGET_EXTENSION_SHA = "e8f89b95800fad7c129d93a8303319fc7794d33a19b370f584d68c894bc1ac1f"
 
 
 def git(*args):
@@ -65,6 +67,12 @@ def dependency_map(cfg, origin, commit):
             require(h == BUDGET_WRAPPER_SHA == wave.study.digest(p), "budget-only wrapper differs from its pinned version")
             budget_wrapper = h
             continue
+        if p == wave.HERE / BUDGET_EXTENSION:
+            require(str(wave.HERE / BUDGET_WRAPPER) in cfg["files"],
+                    "extended budget accounting requires its original pinned wrapper")
+            require(p.resolve() == p and h == BUDGET_EXTENSION_SHA == wave.study.digest(p),
+                    "budget extension differs from its pinned version")
+            continue
         if p == eval_root.parent / "freeze.json":
             require(h == cfg["eval_manifest_sha256"], "validation dependency disagrees with run seal")
             continue
@@ -102,6 +110,10 @@ def build(previous, tag, fresh):
     old_code, old_wrapper = dependency_map(old_cfg, origin, commit)
     new_code, new_wrapper = dependency_map(cfg, fresh, commit)
     require(not old_wrapper or new_wrapper == old_wrapper, "previous budget wrapper missing or changed")
+    extension_path = str(wave.HERE / BUDGET_EXTENSION)
+    old_extension = old_cfg["files"].get(extension_path)
+    new_extension = cfg["files"].get(extension_path)
+    require(not old_extension or new_extension == old_extension, "previous budget extension missing or changed")
     require(old_code == new_code, "candidate implementation, declared dependencies, harness or arguments changed")
     root, manifest, pin = wave.validation(Path(cfg["eval_root"]), SPLIT)
     require(pin == cfg["eval_manifest_sha256"] and pin != old["evaluation_manifest_sha256"],
@@ -123,6 +135,9 @@ def build(previous, tag, fresh):
                     "previous_manifest_sha256": old["evaluation_manifest_sha256"],
                     "budget_wrapper_sha256": {"prior": old_wrapper, "current": new_wrapper},
                     "runtime_sha256": hashlib.sha256(json.dumps(old_code, sort_keys=True).encode()).hexdigest()}
+    # Older sealed documents predate this extension. Preserve their exact evidence fields.
+    if new_extension:
+        doc["prior"]["budget_extension_sha256"] = {"prior": old_extension, "current": new_extension}
     judge.inspect(doc)
     return doc
 

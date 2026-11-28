@@ -53,6 +53,24 @@ class IncumbentTests(unittest.TestCase):
             old,old_wrapper=inc.dependency_map(a,self.old,"oid")
             new,new_wrapper=inc.dependency_map(b,self.new,"oid")
             self.assertEqual(old,new);self.assertIsNone(old_wrapper);self.assertEqual(new_wrapper,whash)
+            extension=self.base/inc.BUDGET_EXTENSION
+            extension.write_text("next pinned accounting layer")
+            ehash=inc.wave.study.digest(extension)
+            with patch.object(inc,"BUDGET_EXTENSION_SHA",ehash):
+                both=snapshot(uv,self.new,True)
+                both["files"][str(extension)]=ehash
+                self.assertEqual((new,new_wrapper),inc.dependency_map(both,self.new,"oid"))
+                del both["files"][str(wrapper)]
+                with self.assertRaisesRegex(ValueError,"requires its original"):
+                    inc.dependency_map(both,self.new,"oid")
+                both["files"][str(wrapper)]=whash
+                both["files"][str(extension)]="bad"
+                with self.assertRaisesRegex(ValueError,"budget extension"):
+                    inc.dependency_map(both,self.new,"oid")
+                both["files"][str(extension)]=ehash
+                extension.write_text("changed bytes")
+                with self.assertRaisesRegex(ValueError,"budget extension"):
+                    inc.dependency_map(both,self.new,"oid")
             b["files"][str(wrapper)]="bad"
             with self.assertRaisesRegex(ValueError,"budget-only"):
                 inc.dependency_map(b,self.new,"oid")
@@ -71,8 +89,8 @@ class IncumbentTests(unittest.TestCase):
         for name,p in fresh["projects"].items():
             p.update(origin=str(self.new),ledger_sha256="new-seal")
         p=self.old/"effective-summary.json";p.write_text(json.dumps(old))
-        new_cfg={"eval_root":"unused","eval_manifest_sha256":"new-form"}
-        (self.old/"freeze.json").write_text("{}");(self.new/"freeze.json").write_text(json.dumps(new_cfg))
+        new_cfg={"eval_root":"unused","eval_manifest_sha256":"new-form","files":{}}
+        (self.old/"freeze.json").write_text('{"files":{}}');(self.new/"freeze.json").write_text(json.dumps(new_cfg))
         manifest={"scenarios":{k:v["fingerprint"] for k,v in old["projects"].items()}}
         def effective(projects,root,m,pin,kind,split):
             built=copy.deepcopy(old);built.update(projects=projects,evaluation_manifest_sha256=pin,kind=kind)
@@ -93,6 +111,20 @@ class IncumbentTests(unittest.TestCase):
             self.assertEqual(r["projects"]["feedback"]["origin"],str(self.new))
             self.assertEqual(r["projects"]["travel"]["origin_kind"],"reused")
             self.assertEqual(inc.verified_incumbent(path),r)
+            self.assertNotIn("budget_extension_sha256",r["prior"])
+            ext=str(inc.wave.HERE/inc.BUDGET_EXTENSION)
+            new_cfg["files"][ext]=inc.BUDGET_EXTENSION_SHA
+            (self.new/"freeze.json").write_text(json.dumps(new_cfg))
+            both=inc.build(self.old,"result/previous",self.new)
+            self.assertEqual(both["prior"]["budget_extension_sha256"],
+                             {"prior":None,"current":inc.BUDGET_EXTENSION_SHA})
+            self.assertEqual(both["prior"]["runtime_sha256"],r["prior"]["runtime_sha256"])
+            del new_cfg["files"][ext]
+            (self.new/"freeze.json").write_text(json.dumps(new_cfg))
+            (self.old/"freeze.json").write_text(json.dumps({"files":{ext:inc.BUDGET_EXTENSION_SHA}}))
+            with self.assertRaisesRegex(ValueError,"previous budget extension missing"):
+                inc.build(self.old,"result/previous",self.new)
+            (self.old/"freeze.json").write_text('{"files":{}}')
             changed=copy.deepcopy(r);changed["prior"]["commit"]="other"
             (path/"incumbent.json").write_text(json.dumps(changed))
             with self.assertRaisesRegex(ValueError,"differs from Git"):
