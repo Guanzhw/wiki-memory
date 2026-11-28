@@ -1,0 +1,98 @@
+{
+  "completed": true,
+  "scope": "fixed dev feedback/transfer, single donor, two paired reader repeats",
+  "by_condition": {
+    "v1": {
+      "ingest": {
+        "requests": 0,
+        "model_sessions": 0,
+        "local_archives": 1,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "upper_nanodollars": 0,
+        "nonempty_memory_reads": 0
+      },
+      "solve": {
+        "requests": 14,
+        "model_sessions": 2,
+        "local_archives": 0,
+        "input_tokens": 101189,
+        "output_tokens": 6890,
+        "upper_nanodollars": 16093625,
+        "nonempty_memory_reads": 24,
+        "grades": [
+          "pass",
+          "wrong"
+        ]
+      }
+    },
+    "v2": {
+      "ingest": {
+        "requests": 6,
+        "model_sessions": 1,
+        "local_archives": 0,
+        "input_tokens": 38957,
+        "output_tokens": 1464,
+        "upper_nanodollars": 5601625,
+        "nonempty_memory_reads": 9
+      },
+      "solve": {
+        "requests": 12,
+        "model_sessions": 2,
+        "local_archives": 0,
+        "input_tokens": 75972,
+        "output_tokens": 2724,
+        "upper_nanodollars": 10858500,
+        "nonempty_memory_reads": 14,
+        "grades": [
+          "wrong",
+          "pass"
+        ]
+      }
+    }
+  },
+  "retrospective": true,
+  "outcome": "limited_development_probe",
+  "production_default_changed": false,
+  "original_matched_sha256": "a3fd17bc9ffc37567a17025a0c5c99df91cd9d00aedabff9ce293c25ff16d4b0",
+  "registered_utc": "2026-11-28T16:45:33Z",
+  "parent": "retro/001-source-wiki",
+  "ordered_slots": [
+    {
+      "slot": "write-v1",
+      "condition": "v1",
+      "phase": "ingest",
+      "grade": null
+    },
+    {
+      "slot": "write-v2",
+      "condition": "v2",
+      "phase": "ingest",
+      "grade": null
+    },
+    {
+      "slot": "read-1-v1",
+      "condition": "v1",
+      "phase": "solve",
+      "grade": "pass"
+    },
+    {
+      "slot": "read-1-v2",
+      "condition": "v2",
+      "phase": "solve",
+      "grade": "wrong"
+    },
+    {
+      "slot": "read-2-v2",
+      "condition": "v2",
+      "phase": "solve",
+      "grade": "pass"
+    },
+    {
+      "slot": "read-2-v1",
+      "condition": "v1",
+      "phase": "solve",
+      "grade": "wrong"
+    }
+  ]
+}

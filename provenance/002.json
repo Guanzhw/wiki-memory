@@ -1,0 +1,8 @@
+{
+  "retrospective": true,
+  "record_location": "wiki-auto-research/runs/002-matched-feedback",
+  "original_matched_sha256": "a3fd17bc9ffc37567a17025a0c5c99df91cd9d00aedabff9ce293c25ff16d4b0",
+  "freeze_sha256": "d258060d56cb38569e6eaf030428796ef54cb944d93f8679a0e2459eda138bdb",
+  "candidate_lock_sha256": "a38227f4465d741f1218d82f09ec45d02c47cfd30a2da503f83c868bb680135d",
+  "origin": "source bytes verified against archived candidate lock; by_condition totals and grades extracted from the completed matched probe"
+}
