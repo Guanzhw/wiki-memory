@@ -1,0 +1,21 @@
+{
+  "probe": "both",
+  "policy": "targeted",
+  "seed": 1,
+  "status": "scored",
+  "setup_exercised": true,
+  "artifact_correct": true,
+  "notification_contract": true,
+  "a_notices": [
+    "routing"
+  ],
+  "a_nonempty_reads": [
+    "routing"
+  ],
+  "a_read_current_routing": true,
+  "requests": {
+    "A": 4,
+    "B": 4
+  },
+  "seconds": 106.36004
+}
