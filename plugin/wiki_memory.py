@@ -20,8 +20,9 @@ PROJECT_INDEX = "10-Projects/evaluation/INDEX.md"
 ARCHIVE_SHA = "b01fedc217f429d712057aaaef6ce32ae75e5465ef997ce96c822e76733aa48f"
 RENDER_SHA = "650b423f8e0cb66da19b27c44fea37176b237b25334b817f081af4ed777294ac"
 COMPACT_SHA = "e57c89acbaaddd0545e4927e1eeb6f8616dac6a95bd1a792f458d9aeaa7baad5"
+ADAPTIVE_SHA = "a8a806202d448f29516602ee01452ada8e5305ecfc73757a2a4b71e8f3318b1e"
 DEFAULT_ENGINE = "r01"
-ENGINES = ("r01", "r02")
+ENGINES = ("r01", "r02", "r03")
 
 
 def sha(data):
@@ -57,6 +58,12 @@ def compact_engine():
     return load_frozen("compact_wiki/compact.py", COMPACT_SHA, source_wiki=_archive, evidence=_evidence)
 
 
+@lru_cache(maxsize=1)
+def adaptive_engine():
+    return load_frozen("adaptive_wiki/adaptive.py", ADAPTIVE_SHA, compact=compact_engine(),
+                       source_wiki=_archive, evidence=_evidence)
+
+
 def logical(name):
     ref = PurePosixPath(name)
     if not name or not ref.parts or ref.is_absolute() or PureWindowsPath(name).drive or ".." in ref.parts or "\\" in name or "\x00" in name:
@@ -81,9 +88,10 @@ class WikiMemory:
         if engine not in ENGINES:
             raise ValueError("Unknown wiki-memory engine")
         self._compact = compact_engine() if engine == "r02" else None
+        self._adaptive = adaptive_engine() if engine == "r03" else None
         root = Path(store).resolve()
-        if self._compact is not None:
-            root = root / "engines" / "r02"
+        if engine != "r01":
+            root = root / "engines" / engine
         self.root = root / "projects" / sha(project.encode("utf-8"))
         self.generations = self.root / "generations"
         self.generations.mkdir(parents=True, exist_ok=True)
@@ -133,6 +141,32 @@ class WikiMemory:
                     db.execute("UPDATE project SET head=? WHERE id=1", (new_head,))
                 return receipt
 
+    def _reading_view(self, memory, prompt, work):
+        if self._adaptive is not None:
+            book = self._adaptive.Book(memory)
+            matched = self._adaptive.reused(book, work)
+            if matched:
+                # Only this session sees the temporary catalog, reading pages, attachments
+                # and both INDEX files. Never publish the reading tree as the project's head.
+                with tempfile.TemporaryDirectory(prefix=".reading-",dir=self.root) as directory:
+                    shadow = Path(directory) / "memory"
+                    shutil.copytree(memory, shadow, copy_function=clone_file)
+                    self._adaptive.bind(book, shadow, ("INDEX.md", PROJECT_INDEX), matched)
+                    view, anchors, coverage = self._adaptive.render(book, shadow, prompt, work)
+                    for key in ("INDEX.md", PROJECT_INDEX):
+                        _archive.save(shadow / key, view.encode("utf-8"))
+                    generation = "view-" + uuid4().hex
+                    shadow.rename(self.generations / generation)
+                return generation, view, anchors, {"branch":"shared_large_attachment", "matched":matched,
+                                                    "coverage":coverage}
+            view, anchors = _evidence.render(memory,prompt,work)
+            return memory.name, view, anchors, {"branch":"r01","matched":matched}
+        if self._compact is not None:
+            view, anchors, coverage = self._compact.Book(memory).render(memory,prompt,work)
+            return memory.name, view, anchors, {"coverage":coverage}
+        view, anchors = _evidence.render(memory,prompt,work)
+        return memory.name, view, anchors, {}
+
     def prepare(self, session, prompt, public_inputs=None):
         """Pin a project snapshot and return the exact index and anchors for a fresh task."""
         if not isinstance(session, str) or not session or not isinstance(prompt, str):
@@ -147,12 +181,7 @@ class WikiMemory:
                 path = work / rel
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(value.encode("utf-8") if isinstance(value, str) else value)
-            if self._compact is None:
-                view, anchors = _evidence.render(memory, prompt, work)
-                extra = {}
-            else:
-                view, anchors, coverage = self._compact.Book(memory).render(memory, prompt, work)
-                extra = {"coverage":coverage}
+            generation, view, anchors, extra = self._reading_view(memory, prompt, work)
         # The frozen host first wrote the rendered bytes, then read them with universal
         # newlines for both prompt injection and file tools. R02 can inline raw CRLF.
         visible = view.replace("\r\n", "\n").replace("\r", "\n")
@@ -160,7 +189,7 @@ class WikiMemory:
             extra["rendered_index_sha256"] = sha(view.encode("utf-8"))
         with self.connection() as db:
             db.execute("INSERT INTO views VALUES(?,?,?) ON CONFLICT(session) DO UPDATE SET "
-                       "generation=excluded.generation,view=excluded.view", (session,memory.name,visible))
+                       "generation=excluded.generation,view=excluded.view", (session,generation,visible))
         return {"index":visible, "index_sha256":sha(visible.encode("utf-8")), "anchors":anchors, **extra}
 
     def _visible_body(self, memory, path, view):

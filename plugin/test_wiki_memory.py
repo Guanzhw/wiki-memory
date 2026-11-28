@@ -45,7 +45,7 @@ class FacadeTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root=Path(self.tmp.name)
         self.store=self.root/"store"
-        self.mem=WikiMemory(self.store,"atlas")
+        self.mem=WikiMemory(self.store,"atlas",engine="r01")
 
     def test_byte_parity_with_frozen_ingest_and_full_solver_observation(self):
         ref,Stage=original()
@@ -99,13 +99,13 @@ class FacadeTests(unittest.TestCase):
         self.assertNotEqual(actual["index"],self.mem.read("INDEX.md"))
 
     def test_per_project_and_per_session_freeze_across_new_ingest_and_restart(self):
-        other=WikiMemory(self.store,"other")
+        other=WikiMemory(self.store,"other",engine="r01")
         self.mem.ingest(b"# Routing\nBlue route uses cedar\n")
         saved=self.mem.prepare("A","blue route",{})
         old_names=self.mem.list_files("A")
         self.mem.ingest(b"# Update\nBlue route now uses maple\n")
         self.mem.prepare("B","blue route",{})
-        restarted=WikiMemory(self.store,"atlas")
+        restarted=WikiMemory(self.store,"atlas",engine="r01")
         self.assertEqual(restarted.read("INDEX.md","A"),saved["index"])
         self.assertEqual(restarted.list_files("A"),old_names)
         self.assertTrue(restarted.search("maple","B"));self.assertFalse(restarted.search("maple","A"))
@@ -117,7 +117,7 @@ class FacadeTests(unittest.TestCase):
 
     def test_parallel_same_project_ingest_and_error_rollback(self):
         payloads=[b"# one\nCedar needles",b"# two\nPines needles",b"# three\nBlue lacquer"]*4
-        def ingest(x):return WikiMemory(self.store,"atlas").ingest(x)
+        def ingest(x):return WikiMemory(self.store,"atlas",engine="r01").ingest(x)
         with ThreadPoolExecutor(max_workers=6) as workers:
             results=list(workers.map(ingest,payloads))
         self.assertEqual(sum(r["created"] for r in results),3)
@@ -134,7 +134,7 @@ class FacadeTests(unittest.TestCase):
         for file in ["plugin/wiki_memory.py","plugin/__init__.py","candidates/source_wiki/source_wiki.py",
                      "candidates/evidence_wiki/evidence.py"]:
             tgt=deployed/file;tgt.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/file,tgt)
-        command=[sys.executable,"-IB",str(deployed/"plugin/wiki_memory.py"),"--store",str(self.store),"--project","cli"]
+        command=[sys.executable,"-IB",str(deployed/"plugin/wiki_memory.py"),"--store",str(self.store),"--project","cli","--engine","r01"]
         scratch=self.root/"empty-home";scratch.mkdir()
         env={"PATH":os.defpath,"HOME":str(scratch)}
         def exchange(messages):
@@ -147,7 +147,7 @@ class FacadeTests(unittest.TestCase):
         rec,view=exchange([{"op":"ingest","source":{"base64":base64.b64encode(source).decode()}},
                            {"op":"prepare","session":"clipboard","prompt":"alloy cooling","public_inputs":{"p":"copper"}}])
         self.assertEqual(rec["source_sha256"],hashlib.sha256(source).hexdigest())
-        direct=WikiMemory(self.store,"cli")
+        direct=WikiMemory(self.store,"cli",engine="r01")
         self.assertEqual(view["index"],direct.read("INDEX.md","clipboard"))
         self.assertEqual(exchange([{"op":"search","session":"clipboard","query":"铜"}])[0],direct.search("铜","clipboard"))
         with (deployed/"candidates/evidence_wiki/evidence.py").open("a") as f:

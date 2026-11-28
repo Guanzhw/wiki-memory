@@ -1,6 +1,6 @@
 # wiki-memory 本地插件 · 可选实验引擎
 
-宿主绑定本地存储目录和项目键。把一份已经结束的观察以 UTF-8 原始字节交给 `ingest`，在下一个任务开始前用 `prepare` 取得该任务的项目索引，再把返回的 `index` 注入会话。模型可以按需搜索和打开完整来源。一个常驻进程或多个独立进程均可使用同一项目；无需 Codex、Agent Factory、网络、SDK、密钥或第三方 Python 包。插件当前默认选择 R01，R02 可显式选择。产品推荐版本由研究验收决定。
+宿主绑定本地存储目录和项目键。把一份已经结束的观察以 UTF-8 原始字节交给 `ingest`，在下一个任务开始前用 `prepare` 取得该任务的项目索引，再把返回的 `index` 注入会话。模型可以按需搜索和打开完整来源。一个常驻进程或多个独立进程均可使用同一项目；无需 Codex、Agent Factory、网络、SDK、密钥或第三方 Python 包。插件当前默认选择 R01，R02、R03 可显式选择。产品推荐版本由研究验收决定。
 
 ### Python
 
@@ -38,9 +38,17 @@ full_source = wiki.read(receipt["source_path"], session="agent-a/task-2")
 
 Python 使用 `WikiMemory("/tmp/wiki-demo", "workshop", engine="r02")`，CLI 使用 `--engine r02`。显式 `r01` 或省略均沿用原 R01 数据路径。两个引擎各自保存项目和会话，在同一存储目录、相同项目键下也可以并行试用。希望比较相同历史时，分别按原次序输入同一批已结束的观察；切换选项不会对已有项目执行迁移。
 
-R02 直接调用提交 `e487dd68590041bad6c31808d64cb7de64b4e8f7` 的 `compact_wiki.Book`。除 R01 所需的四个运行时文件外，分发时再保留 `candidates/compact_wiki/compact.py`。只有选用 R02 时才会加载它并校验源码哈希。写入回执对应生成阅读页后的原件、目录和索引。读者可打开 `[[briefs/history]]`、来源页 `[[briefs/S1]]`、先前输入页 `[[briefs/D1]]`，或沿链接读它们的原件。改名但字节相同的先前输入复用一份资料。
+R02 直接调用提交 `e487dd68590041bad6c31808d64cb7de64b4e8f7` 的 `compact_wiki.Book`。除 R01 所需的四个运行时文件外，分发时再保留 `candidates/compact_wiki/compact.py`。R02 和 R03 使用这份源码并校验其哈希。写入回执对应生成阅读页后的原件、目录和索引。读者可打开 `[[briefs/history]]`、来源页 `[[briefs/S1]]`、先前输入页 `[[briefs/D1]]`，或沿链接读它们的原件。改名但字节相同的先前输入复用一份资料。
 
 在 R02 会话内，根 INDEX 和已经存在的项目 INDEX 别名同时显示该会话的视图，字面搜索也可命中两处。尚无项目 INDEX 别名的空库继续只列出根 INDEX。R02 的 `prepare` 额外返回冻结实现生成的 `coverage`。返回给宿主的 `index` 及 `index_sha256` 按模型实际可见的 UTF-8 文本计算。若完整观察保留了 CRLF 而宿主文本读取将其转为 LF，另有 `rendered_index_sha256` 用于与冻结实现写入的原始渲染字节对账。保存的原件与附件仍保留原字节。
+
+### 选择 R03 自适应阅读视图
+
+Python 使用 `WikiMemory(store, project, engine="r03")`，CLI 用 `--engine r03`。加入发布的第六个运行时文件 `candidates/adaptive_wiki/adaptive.py`。该引擎按正式候选 tag `candidate/r03`（`0f29b3bf02742b8792b1ae7dd3d6eb89a4a45fe9`）固定代码哈希，直接复用 R01 归档与摘录、R02 的 `Book` 和 R03 的匹配、链接及呈现实现。
+
+R03 始终按 R01 写入自己的原文库。在 `prepare` 时，如果超过 3000 个字符的某一份历史输入或独立观察具有同字节复用证据，就生成紧凑视图——相同内容至少出现在两个不同历史来源，或也出现在本次显式提供的工作文件。其余情况直接使用 R01 视图。返回字段 `branch` 为 `r01` 或 `shared_large_attachment`，`matched` 给出相应内容哈希、来源编号和是否与当前文件相同；紧凑分支还返回 `coverage`。
+
+紧凑目录、S/D 阅读页、逐字附件及两个 INDEX 均属于该次会话的固定快照。向该会话执行 `list/read/search` 可以打开所有这些材料，普通分支、其他项目及持久项目仍看到各自的文件。相同项目可以同时有一条普通会话、一条紧凑会话；重新启动客户端后可继续使用各自的 session 键。生成的紧凑视图与历史版本目前不会自动回收，重复大型归档时需给本地存储预留空间。
 
 ### 持久化及可复核范围
 

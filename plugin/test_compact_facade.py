@@ -104,7 +104,7 @@ class CompactFacadeTests(unittest.TestCase):
             self.wiki.read(MIRROR,"empty")
 
     def test_cross_engine_and_concurrent_session_isolation(self):
-        previous=WikiMemory(self.store,"studio")
+        previous=WikiMemory(self.store,"studio",engine="r01")
         self.assertEqual(previous.list_files(),["INDEX.md"])
         previous.ingest(b"# Crop\nR01-only source")
         self.wiki.ingest(b"# Routing\nold cedar")
@@ -157,12 +157,12 @@ class CompactFacadeTests(unittest.TestCase):
         view,source=call(["--engine","r02"],[{"op":"prepare","session":"r","prompt":"Earlier order"},
                                          {"op":"read","session":"r","ref":"[[briefs/D1]]"}])
         self.assertIn("coverage",view);self.assertIn("old.csv",source)
-        names,=call([], [{"op":"list"}])
+        names,=call(["--engine","r01"], [{"op":"list"}])
         self.assertEqual(names,["INDEX.md"])
         with (distro/"candidates/compact_wiki/compact.py").open("a") as f:
             f.write("\n# changed\n")
         call(["--engine","r02"],[],success=False)
-        self.assertEqual(call([], [{"op":"list"}]),[["INDEX.md"]])
+        self.assertEqual(call(["--engine","r01"], [{"op":"list"}]),[["INDEX.md"]])
 
 
 if __name__=="__main__":
