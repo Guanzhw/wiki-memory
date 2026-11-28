@@ -1,0 +1,92 @@
+{
+  "schema": "wiki-r07-double-feedback/1",
+  "evaluation_manifest_sha256": "55cc285344be169d1fbc1aff651e9a8b2c165862dc09f72ba695b6ddd8a49a1c",
+  "binder_sha256": "c9c5d509e697a287b945dd226d24d1e5d2d1bee4655185376afb01c7c39369ed",
+  "decision_sha256": "eca4d61e1fc610d2c244b50aa25ebfbd9441e41e64efd8177ad32b5e41814e5c",
+  "conditions": {
+    "reference": {
+      "arm": "wiki",
+      "ledger_sha256": "fdb24b075c19f5ca5c8a0aa1465e272cddc02d2e3489a80a9bc64a7312a39e92",
+      "valid_deliveries": 4,
+      "checks": {
+        "before": {
+          "position": 2,
+          "answer_file_sha256": "539fbaad243ace308601014c7dd09cb0e0304accd14edcc13ec258a45aac17ae",
+          "committed_json_sha256": "d4d3bc2fd7e34f7fc7ebf9cc5081fabc138a90fcd1665a19644251426f178ff1",
+          "observed_feedback_sha256": "382a6dd9b333d925a674c398377572060f9036e75233e7a8e415356a0a879daf",
+          "public_post_sha256": "52cdf11ca5d09350f1bb69ffe281628e87e058900473455f141da5806737db7f",
+          "chronology_verified": true,
+          "ingest_available": true
+        },
+        "transfer": {
+          "position": 3,
+          "answer_file_sha256": "b892cc3d4f8ce9f593a44d14da405ce8c8e44cfec01556fa08b7069267ced30d",
+          "committed_json_sha256": "3b2710dcf980a4f18066f9dbe8d804e38bc99f6ec6df4f09a2283b0bdc71e5b9",
+          "observed_feedback_sha256": "6cc1581c87ad05a11f978f95972ebad1c6b311198e318081d8c79723c1e335a1",
+          "public_post_sha256": "22b1ff04c5add0447f71ad11ac173a868e68e60264d3aa85573db1f3d95ad472",
+          "chronology_verified": true,
+          "ingest_available": true
+        }
+      },
+      "provisional": "pass",
+      "effective": "pass",
+      "public_receipt_matches": true
+    },
+    "candidate": {
+      "arm": "wiki",
+      "ledger_sha256": "220e9fd440f7c4bf046eedce62c760017f0c9e904f530fef01d614232eda64a6",
+      "valid_deliveries": 4,
+      "checks": {
+        "before": {
+          "position": 2,
+          "answer_file_sha256": "3f4a4e1e061d85b39d27cd1ce3fd5e5009ce8c00e3973d2376bb535d96e59780",
+          "committed_json_sha256": "fa7f5145e3a439657fc9b358bbd98e320297002016b9cd3afd2ca8f9387ad95d",
+          "observed_feedback_sha256": "aedd46f756dc49dd38b5a2fc2fee6cf916cdf554d94b507f0c0e59411e5e7800",
+          "public_post_sha256": "399bce3e5cf67c26e6bd4cf8bfcfcc0bbb5495141d7f1f00ad0a9d6885b3b581",
+          "chronology_verified": true,
+          "ingest_available": true
+        },
+        "transfer": {
+          "position": 3,
+          "answer_file_sha256": "b892cc3d4f8ce9f593a44d14da405ce8c8e44cfec01556fa08b7069267ced30d",
+          "committed_json_sha256": "3b2710dcf980a4f18066f9dbe8d804e38bc99f6ec6df4f09a2283b0bdc71e5b9",
+          "observed_feedback_sha256": "6cc1581c87ad05a11f978f95972ebad1c6b311198e318081d8c79723c1e335a1",
+          "public_post_sha256": "22b1ff04c5add0447f71ad11ac173a868e68e60264d3aa85573db1f3d95ad472",
+          "chronology_verified": true,
+          "ingest_available": true
+        }
+      },
+      "provisional": "pass",
+      "effective": "pass",
+      "public_receipt_matches": true
+    },
+    "incumbent": {
+      "arm": "wiki",
+      "ledger_sha256": "48004233449f198c54add24aa2494b2d40011bd868799208a17ca0052d9afa42",
+      "valid_deliveries": 4,
+      "checks": {
+        "before": {
+          "position": 2,
+          "answer_file_sha256": "3f4a4e1e061d85b39d27cd1ce3fd5e5009ce8c00e3973d2376bb535d96e59780",
+          "committed_json_sha256": "fa7f5145e3a439657fc9b358bbd98e320297002016b9cd3afd2ca8f9387ad95d",
+          "observed_feedback_sha256": "aedd46f756dc49dd38b5a2fc2fee6cf916cdf554d94b507f0c0e59411e5e7800",
+          "public_post_sha256": "399bce3e5cf67c26e6bd4cf8bfcfcc0bbb5495141d7f1f00ad0a9d6885b3b581",
+          "chronology_verified": true,
+          "ingest_available": true
+        },
+        "transfer": {
+          "position": 3,
+          "answer_file_sha256": "b892cc3d4f8ce9f593a44d14da405ce8c8e44cfec01556fa08b7069267ced30d",
+          "committed_json_sha256": "3b2710dcf980a4f18066f9dbe8d804e38bc99f6ec6df4f09a2283b0bdc71e5b9",
+          "observed_feedback_sha256": "6cc1581c87ad05a11f978f95972ebad1c6b311198e318081d8c79723c1e335a1",
+          "public_post_sha256": "22b1ff04c5add0447f71ad11ac173a868e68e60264d3aa85573db1f3d95ad472",
+          "chronology_verified": true,
+          "ingest_available": true
+        }
+      },
+      "provisional": "pass",
+      "effective": "pass",
+      "public_receipt_matches": true
+    }
+  }
+}
