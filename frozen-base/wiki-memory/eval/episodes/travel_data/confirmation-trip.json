@@ -1,0 +1,208 @@
+{
+  "answers": [
+    [
+      {
+        "accommodation": "Large Sunny Room with Huge patio in Wburg, Phoenix",
+        "attraction": "-",
+        "breakfast": "-",
+        "current_city": "from Provo to Phoenix",
+        "days": 1,
+        "dinner": "Pizza Hut, Phoenix",
+        "lunch": "-",
+        "transportation": "Self-driving, from Provo to Phoenix, duration: 9 hours 40 mins, distance: 997 km, cost: 49"
+      },
+      {
+        "accommodation": "1 BR in Carroll Gardens Townhouse, Phoenix",
+        "attraction": "Phoenix Art Museum, Phoenix;Enchanted Island Amusement Park, Phoenix;Hole in the Rock, Phoenix;",
+        "breakfast": "Malabar Dosa Hut, Phoenix",
+        "current_city": "Phoenix",
+        "days": 2,
+        "dinner": "Doughlicious, Phoenix",
+        "lunch": "Mughal E Azam, Phoenix",
+        "transportation": "-"
+      },
+      {
+        "accommodation": "-",
+        "attraction": "-",
+        "breakfast": "Rupa Bangali Dhaba, Phoenix",
+        "current_city": "from Phoenix to Provo",
+        "days": 3,
+        "dinner": "-",
+        "lunch": "-",
+        "transportation": "Self-driving, from Phoenix to Provo, duration: 9 hours 32 mins, distance: 996 km, cost: 49"
+      }
+    ],
+    [
+      {
+        "accommodation": "Large Sunny Room with Huge patio in Wburg, Phoenix",
+        "attraction": "-",
+        "breakfast": "-",
+        "current_city": "from Provo to Phoenix",
+        "days": 1,
+        "dinner": "Vero Gusto, Phoenix",
+        "lunch": "-",
+        "transportation": "Self-driving, from Provo to Phoenix, duration: 9 hours 40 mins, distance: 997 km, cost: 49"
+      },
+      {
+        "accommodation": "1 BR in Carroll Gardens Townhouse, Phoenix",
+        "attraction": "Phoenix Art Museum, Phoenix;Enchanted Island Amusement Park, Phoenix;Hole in the Rock, Phoenix;",
+        "breakfast": "Delhi Dairy, Phoenix",
+        "current_city": "Phoenix",
+        "days": 2,
+        "dinner": "Doughlicious, Phoenix",
+        "lunch": "Subway, Phoenix",
+        "transportation": "-"
+      },
+      {
+        "accommodation": "-",
+        "attraction": "-",
+        "breakfast": "Rupa Bangali Dhaba, Phoenix",
+        "current_city": "from Phoenix to Provo",
+        "days": 3,
+        "dinner": "-",
+        "lunch": "-",
+        "transportation": "Self-driving, from Phoenix to Provo, duration: 9 hours 32 mins, distance: 996 km, cost: 49"
+      }
+    ],
+    [
+      {
+        "accommodation": "Pretty Williamsburg Loft, Phoenix",
+        "attraction": "-",
+        "breakfast": "-",
+        "current_city": "from Provo to Phoenix",
+        "days": 1,
+        "dinner": "Moti Mahal Delux Tandoori Trail, Phoenix",
+        "lunch": "-",
+        "transportation": "Self-driving, from Provo to Phoenix, duration: 9 hours 40 mins, distance: 997 km, cost: 49"
+      },
+      {
+        "accommodation": "1 BR in Carroll Gardens Townhouse, Phoenix",
+        "attraction": "Phoenix Art Museum, Phoenix;Enchanted Island Amusement Park, Phoenix;Hole in the Rock, Phoenix;",
+        "breakfast": "Cafe Amigo, Phoenix",
+        "current_city": "Phoenix",
+        "days": 2,
+        "dinner": "Doughlicious, Phoenix",
+        "lunch": "De Bone Chicken, Phoenix",
+        "transportation": "-"
+      },
+      {
+        "accommodation": "-",
+        "attraction": "-",
+        "breakfast": "Mughal E Azam, Phoenix",
+        "current_city": "from Phoenix to Provo",
+        "days": 3,
+        "dinner": "-",
+        "lunch": "-",
+        "transportation": "Self-driving, from Phoenix to Provo, duration: 9 hours 32 mins, distance: 996 km, cost: 49"
+      }
+    ],
+    [
+      {
+        "accommodation": "Lower East Side Oasis  (private room), Phoenix",
+        "attraction": "-",
+        "breakfast": "-",
+        "current_city": "from Provo to Phoenix",
+        "days": 1,
+        "dinner": "Enigma Lounge, Phoenix",
+        "lunch": "-",
+        "transportation": "Self-driving, from Provo to Phoenix, duration: 9 hours 40 mins, distance: 997 km, cost: 49"
+      },
+      {
+        "accommodation": "Twin Cabin with a Window One, Phoenix",
+        "attraction": "Phoenix Art Museum, Phoenix;Enchanted Island Amusement Park, Phoenix;Hole in the Rock, Phoenix;",
+        "breakfast": "Cafe Amigo, Phoenix",
+        "current_city": "Phoenix",
+        "days": 2,
+        "dinner": "Doughlicious, Phoenix",
+        "lunch": "De Bone Chicken, Phoenix",
+        "transportation": "-"
+      },
+      {
+        "accommodation": "-",
+        "attraction": "-",
+        "breakfast": "Malabar Dosa Hut, Phoenix",
+        "current_city": "from Phoenix to Provo",
+        "days": 3,
+        "dinner": "-",
+        "lunch": "-",
+        "transportation": "Self-driving, from Phoenix to Provo, duration: 9 hours 32 mins, distance: 996 km, cost: 49"
+      }
+    ],
+    [
+      {
+        "accommodation": "Lower East Side Oasis  (private room), Phoenix",
+        "attraction": "-",
+        "breakfast": "-",
+        "current_city": "from Provo to Phoenix",
+        "days": 1,
+        "dinner": "Vero Gusto, Phoenix",
+        "lunch": "-",
+        "transportation": "Self-driving, from Provo to Phoenix, duration: 9 hours 40 mins, distance: 997 km, cost: 49"
+      },
+      {
+        "accommodation": "Large Sunny Room with Huge patio in Wburg, Phoenix",
+        "attraction": "Phoenix Art Museum, Phoenix;Enchanted Island Amusement Park, Phoenix;Hole in the Rock, Phoenix;",
+        "breakfast": "Cafe Amigo, Phoenix",
+        "current_city": "Phoenix",
+        "days": 2,
+        "dinner": "Doughlicious, Phoenix",
+        "lunch": "Mocambo, Phoenix",
+        "transportation": "-"
+      },
+      {
+        "accommodation": "-",
+        "attraction": "-",
+        "breakfast": "Doughlicious, Phoenix",
+        "current_city": "from Phoenix to Provo",
+        "days": 3,
+        "dinner": "-",
+        "lunch": "-",
+        "transportation": "Self-driving, from Phoenix to Provo, duration: 9 hours 32 mins, distance: 996 km, cost: 49"
+      }
+    ]
+  ],
+  "base_person": {
+    "daily_plans": [
+      {
+        "accommodation": "Lower East Side Oasis  (private room), Phoenix",
+        "attraction": "-",
+        "breakfast": "-",
+        "current_city": "from Provo to Phoenix",
+        "days": 1,
+        "dinner": "Vero Gusto, Phoenix",
+        "lunch": "-",
+        "transportation": "Self-driving, from Provo to Phoenix, duration: 9 hours 40 mins, distance: 997 km, cost: 49"
+      },
+      {
+        "accommodation": "Lower East Side Oasis  (private room), Phoenix",
+        "attraction": "Phoenix Art Museum, Phoenix;Enchanted Island Amusement Park, Phoenix;Hole in the Rock, Phoenix;",
+        "breakfast": "Cafe Amigo, Phoenix",
+        "current_city": "Phoenix",
+        "days": 2,
+        "dinner": "Doughlicious, Phoenix",
+        "lunch": "De Bone Chicken, Phoenix",
+        "transportation": "-"
+      },
+      {
+        "accommodation": "-",
+        "attraction": "-",
+        "breakfast": "Rupa Bangali Dhaba, Phoenix",
+        "current_city": "from Phoenix to Provo",
+        "days": 3,
+        "dinner": "-",
+        "lunch": "-",
+        "transportation": "Self-driving, from Phoenix to Provo, duration: 9 hours 32 mins, distance: 996 km, cost: 49"
+      }
+    ],
+    "name": "Alexander",
+    "query": "I am Alexander.\nCould you create a travel plan starting from Provo to Phoenix for 2 people, from March 24th to March 26th, 2022? Our budget is set at $1,400. We'll be bringing our pets along, so accommodations with pet-friendly house rules would be preferred. We intend to stay in private rooms. In terms of food, we'd like to have a variety of cuisines, including Indian, American, French, and Italian."
+  },
+  "id": 34,
+  "questions": [
+    "I am Mason.\nI'm traveling with Alexander.\nFor dinner on the first day, I want a place serving Desserts, Chinese, and Seafood, with prices around $17.6–$42.4 per person.\n\nFor first-day accommodation, I'd like a spot rated between 3.8 and 4.2, suitable for two people, and that doesn't allow parties.\n\nFor breakfast on the second day, I’m looking for a place serving Italian and American food, priced around $77.4–$106.6 per person, with a rating between 2.9 and 3.5.\n\nOn the second day, I want lunch at a spot rated between 3.5 and 3.9, costing about $68.0–$82.0 per person, serving French and Fast Food.\n\nFor my second-day accommodation, I prefer a non-smoking place rated between 3.9 and 4.1, with nightly rates from $380.2 to $413.8.",
+    "I am Steven.\nI'm joining Alexander and Mason for this trip.\nFor my first-day accommodation, I'd like to share with Mason.\n\nFor breakfast on the second day, I want a place that serves Seafood cuisine and costs at least 20% less than Mason's first-day dinner.\n\nI'd like lunch on the second day at a restaurant rated between 3.0 and 3.6, serving Chinese and Fast Food, with prices around $21.4–$28.6 per person.\n\nFor dinner on the second day, I'd like to join Mason.\n\nFor my second-day accommodation, I want to share with Mason.",
+    "I am Leslie.\nI'm traveling with Alexander, Mason, and Steven.\nFor dinner on the first day, I'd like a place serving Mexican, Desserts, and Bakery food, with a price range of $82.2–$107.8 per person.\n\nFor my first-day accommodation, I want somewhere that costs at least 20% more than Alexander's, is rated at least as high, has a different room type, and shares the same no-visitors rule.\n\nOn the second day, I'd like to stay with Steven.\n\nFor breakfast on the third day, I want a place that serves BBQ cuisine, costs at least $5 more than Steven's second-day dinner, and has a rating within 0.3 of it.",
+    "I am Karen.\nI'm joining Alexander, Mason, Steven, and Leslie for this trip.\nFor dinner on the first day, I'd like a place serving Tea food with a rating between 2.6 and 3.0, costing about $46.5–$53.5 per person.\n\nFor my second-day accommodation, I want a place that costs at least $150 less than Leslie's second-day stay and is rated lower.\n\nFor breakfast on the third day, I'd like to eat at a place serving Tea food, priced around $88.2–$95.8 per person.",
+    "I am Kelly.\nI'm going on this trip with Alexander, Mason, Steven, Leslie, and Karen.\nFor dinner on the first day, I'd like to join Steven.\n\nFor lunch on the second day, I'm looking for a restaurant that costs at least $10 more than Mason's first-day dinner, serves Tea cuisine, and has a rating within 1.0.\n\nOn the second day, I want to join Steven for dinner.\n\nFor accommodation on the second day, I want a place that costs at least $20 more than Karen's second-day accommodation, has the same room type, is rated higher, and shares at least one house rule.\n\nFor breakfast on the third day, I'm looking for a restaurant that shares at least one cuisine type with Leslie's third-day breakfast, has a rating within 0.3, and costs at least $15 less."
+  ]
+}

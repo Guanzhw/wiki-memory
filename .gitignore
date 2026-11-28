@@ -1,0 +1,35 @@
+# Local authentication, private project materials, provider traces, run checkpoints
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.token
+auth.json
+credentials.json
+secrets/
+private/
+private-inputs/
+runs/
+run-output/
+stage-evidence/
+receipts/
+logs/
+*.log
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.sqlite-*
+*.db
+*.db-*
+*.lock
+# Interpreter, editor and build caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+.cache/
+.DS_Store

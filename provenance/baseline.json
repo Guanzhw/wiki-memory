@@ -1,0 +1,102 @@
+{
+  "retrospective": true,
+  "baseline": "original Wiki",
+  "model": "gpt-6-luna",
+  "benchmark": "v2.1/dev/all",
+  "graded": 39,
+  "primary": {
+    "none": {
+      "wrong": 12
+    },
+    "raw": {
+      "pass": 12
+    },
+    "wiki": {
+      "pass": 11,
+      "wrong": 1
+    }
+  },
+  "all": {
+    "none": {
+      "wrong": 12,
+      "pass": 1
+    },
+    "raw": {
+      "pass": 13
+    },
+    "wiki": {
+      "pass": 11,
+      "wrong": 2
+    }
+  },
+  "costs": {
+    "none": {
+      "solve": {
+        "stages": 13,
+        "requests": 79,
+        "input_tokens": 484198,
+        "output_tokens": 21054,
+        "upper_usd": 0.07105175,
+        "active_stage_seconds": 236.417
+      },
+      "ingest": {
+        "stages": 0,
+        "requests": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "upper_usd": 0.0,
+        "active_stage_seconds": 0
+      }
+    },
+    "raw": {
+      "solve": {
+        "stages": 13,
+        "requests": 69,
+        "input_tokens": 568432,
+        "output_tokens": 12932,
+        "upper_usd": 0.07752,
+        "active_stage_seconds": 192.483
+      },
+      "ingest": {
+        "stages": 0,
+        "requests": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "upper_usd": 0.0,
+        "active_stage_seconds": 0.022
+      }
+    },
+    "wiki": {
+      "solve": {
+        "stages": 13,
+        "requests": 63,
+        "input_tokens": 448651,
+        "output_tokens": 15814,
+        "upper_usd": 0.063988375,
+        "active_stage_seconds": 173.611
+      },
+      "ingest": {
+        "stages": 16,
+        "requests": 155,
+        "input_tokens": 1379342,
+        "output_tokens": 54432,
+        "upper_usd": 0.19963375,
+        "active_stage_seconds": 526.761
+      }
+    }
+  },
+  "recorded_start_utc": "2026-11-28T16:19:51.334926+00:00",
+  "recorded_end_utc": "2026-11-28T16:24:21.623339+00:00",
+  "upstream_release_sha256": "7bf3f55df62bc71393c3d91cc4051a3771b4b54d1c6a7a8cdc853e04bc28c448",
+  "original_source_files": 183,
+  "sources": {
+    "v2.1 archive": "wiki-memory-eval-v2.1.zip",
+    "harness": "wiki-eval-fast",
+    "original_measurement_sha256": "49c653c1e0f5f37f6359621146f144e20e0e5e273369351ce9d72911d3e1894b",
+    "original_timing_sha256": "582ee9459dedc1048aa4da2f13216317770f220aab07450b01cef63b94b718fd"
+  },
+  "added_eval_entrypoints": [
+    "episodes/parallel.py",
+    "episodes/test_parallel.py"
+  ]
+}
