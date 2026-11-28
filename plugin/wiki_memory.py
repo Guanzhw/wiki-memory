@@ -22,7 +22,7 @@ RENDER_SHA = "650b423f8e0cb66da19b27c44fea37176b237b25334b817f081af4ed777294ac"
 COMPACT_SHA = "e57c89acbaaddd0545e4927e1eeb6f8616dac6a95bd1a792f458d9aeaa7baad5"
 ADAPTIVE_SHA = "a8a806202d448f29516602ee01452ada8e5305ecfc73757a2a4b71e8f3318b1e"
 DEFAULT_ENGINE = "r01"
-ENGINES = ("r01", "r02", "r03")
+ENGINES = ("r01", "r02", "r03", "r04")
 
 
 def sha(data):
@@ -87,8 +87,9 @@ class WikiMemory:
             raise ValueError("A project key is required")
         if engine not in ENGINES:
             raise ValueError("Unknown wiki-memory engine")
+        self._engine = engine
         self._compact = compact_engine() if engine == "r02" else None
-        self._adaptive = adaptive_engine() if engine == "r03" else None
+        self._adaptive = adaptive_engine() if engine in ("r03","r04") else None
         root = Path(store).resolve()
         if engine != "r01":
             root = root / "engines" / engine
@@ -151,14 +152,20 @@ class WikiMemory:
                 with tempfile.TemporaryDirectory(prefix=".reading-",dir=self.root) as directory:
                     shadow = Path(directory) / "memory"
                     shutil.copytree(memory, shadow, copy_function=clone_file)
-                    self._adaptive.bind(book, shadow, ("INDEX.md", PROJECT_INDEX), matched)
-                    view, anchors, coverage = self._adaptive.render(book, shadow, prompt, work)
+                    if self._engine == "r04":
+                        # Match the selective adapter's R02 staging and fresh-book read.
+                        book.write_pages(shadow, ("INDEX.md", PROJECT_INDEX))
+                        view, anchors, coverage = self._adaptive.Book(shadow).render(shadow, prompt, work)
+                        branch = "r02"
+                    else:
+                        self._adaptive.bind(book, shadow, ("INDEX.md", PROJECT_INDEX), matched)
+                        view, anchors, coverage = self._adaptive.render(book, shadow, prompt, work)
+                        branch = "shared_large_attachment"
                     for key in ("INDEX.md", PROJECT_INDEX):
                         _archive.save(shadow / key, view.encode("utf-8"))
                     generation = "view-" + uuid4().hex
                     shadow.rename(self.generations / generation)
-                return generation, view, anchors, {"branch":"shared_large_attachment", "matched":matched,
-                                                    "coverage":coverage}
+                return generation, view, anchors, {"branch":branch, "matched":matched, "coverage":coverage}
             view, anchors = _evidence.render(memory,prompt,work)
             return memory.name, view, anchors, {"branch":"r01","matched":matched}
         if self._compact is not None:

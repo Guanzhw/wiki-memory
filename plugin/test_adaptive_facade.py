@@ -23,15 +23,19 @@ def contents(folder):
     return {p.relative_to(folder).as_posix():p.read_bytes() for p in folder.rglob("*") if p.is_file()}
 
 
-class AdaptiveFacadeTests(unittest.TestCase):
+class SwitchingFixture:
+    engine = "r03"
+    adapter_folder = "adaptive_wiki"
+    proof_key = "adaptive_wiki"
+
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root=Path(self.tmp.name)
         self.store=self.root/"store"
-        self.wiki=WikiMemory(self.store,"workshop",engine="r03")
+        self.wiki=WikiMemory(self.store,"workshop",engine=self.engine)
         self.large=("lot,colour,temperature\r\n"+"".join(f"{i},冰蓝,55\r\n" for i in range(440))).encode()
-        self.ref,self.Stage=original("adaptive_wiki")
+        self.ref,self.Stage=original(self.adapter_folder)
         self.stage=self.root/"reference"
         self.work=self.stage/"work"
         self.memory=self.stage/"memory"
@@ -72,7 +76,7 @@ class AdaptiveFacadeTests(unittest.TestCase):
             return {"status":"ok"}
         self.ref.candidate(form,self.stage,out,actor)
         report=json.loads((out/"local.json").read_bytes())
-        details=report["adaptive_wiki"]
+        details=report[self.proof_key]
         self.assertEqual(details["branch"],branch)
         visible=observed["read"]["INDEX.md"]
         received=self.wiki.prepare(session,form["prompt"],files)
@@ -81,7 +85,8 @@ class AdaptiveFacadeTests(unittest.TestCase):
         self.assertEqual(received["index_sha256"],hashlib.sha256(visible.encode()).hexdigest())
         self.assertEqual(received.get("rendered_index_sha256",received["index_sha256"]),report["evidence_wiki"]["index_sha256"])
         self.assertEqual(received["anchors"],report["evidence_wiki"]["anchors"])
-        self.assertEqual(received.get("coverage"),details.get("coverage"))
+        coverage=details.get("coverage",report.get("compact_wiki",{}).get("coverage"))
+        self.assertEqual(received.get("coverage"),coverage)
         self.assertEqual(received["matched"],details["matched"])
         self.assertEqual(observed["list"],self.wiki.list_files(session))
         for name,body in observed["read"].items():
@@ -89,7 +94,7 @@ class AdaptiveFacadeTests(unittest.TestCase):
             self.assertEqual(self.wiki.read("[["+name.removesuffix(".md")+"|evidence]]",session),body)
         for query,hits in observed["search"].items():
             self.assertEqual(self.wiki.search(query,session),hits)
-        if branch=="shared_large_attachment":
+        if branch!="r01":
             self.assertEqual(contents(self.wiki._snapshot(session)[0]),observed["bytes"])
             self.assertEqual(self.wiki.read(MIRROR,session),visible)
         elif MIRROR in before:
@@ -98,6 +103,8 @@ class AdaptiveFacadeTests(unittest.TestCase):
         self.assertEqual(contents(self.memory),before)
         return received
 
+
+class AdaptiveFacadeTests(SwitchingFixture, unittest.TestCase):
     def test_real_reference_observations_before_and_after_both_reuse_triggers(self):
         self.compare("empty",{},"r01")
         self.ingest(self.large)
