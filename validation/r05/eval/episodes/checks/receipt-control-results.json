@@ -1,0 +1,105 @@
+{
+  "kind": "deterministic positive or negative control; no inference",
+  "sha256": {
+    "run_eval.py": "f69d0b8364820572e9a62739157262c7acb6b9d7734180b1e7c29e68033cfbfe",
+    "episodes/run.py": "bdcc7f8ece1657a592ebca526c6ea7a1d6d85fe5982100056bfce1f0dbf681c9",
+    "episodes/feedback.py": "3ece677539a30c6ae7763a1b1ec5bcbfa3d8e450077656a9e10eeba370e5a260",
+    "episodes/checks/receipt_reader.py": "70b11f38fde6954d4cea19a416010eb17794e41a9eca2d95ae221a6e91710a9a"
+  },
+  "runs": {
+    "dev": {
+      "elapsed_seconds_this_execution": 0.789,
+      "arms": {
+        "none": {
+          "actions": {
+            "before": "wrong",
+            "transfer": "wrong",
+            "exception": "wrong",
+            "diagnose": "wrong"
+          },
+          "transition": "unresolved",
+          "measured_presets": 2,
+          "post_pilot_correct": 0,
+          "post_pilot_assigned": 3,
+          "maintenance_adapter_completions": 0,
+          "solve_adapter_completions": 4
+        },
+        "raw": {
+          "actions": {
+            "before": "wrong",
+            "transfer": "pass",
+            "exception": "pass",
+            "diagnose": "pass"
+          },
+          "transition": "recovered",
+          "measured_presets": 2,
+          "post_pilot_correct": 3,
+          "post_pilot_assigned": 3,
+          "maintenance_adapter_completions": 0,
+          "solve_adapter_completions": 4
+        },
+        "wiki": {
+          "actions": {
+            "before": "wrong",
+            "transfer": "pass",
+            "exception": "pass",
+            "diagnose": "pass"
+          },
+          "transition": "recovered",
+          "measured_presets": 2,
+          "post_pilot_correct": 3,
+          "post_pilot_assigned": 3,
+          "maintenance_adapter_completions": 4,
+          "solve_adapter_completions": 4
+        }
+      }
+    },
+    "confirmation": {
+      "elapsed_seconds_this_execution": 0.763,
+      "arms": {
+        "none": {
+          "actions": {
+            "before": "pass",
+            "transfer": "pass",
+            "exception": "pass",
+            "diagnose": "wrong"
+          },
+          "transition": "retained",
+          "measured_presets": 2,
+          "post_pilot_correct": 2,
+          "post_pilot_assigned": 3,
+          "maintenance_adapter_completions": 0,
+          "solve_adapter_completions": 4
+        },
+        "raw": {
+          "actions": {
+            "before": "pass",
+            "transfer": "pass",
+            "exception": "pass",
+            "diagnose": "pass"
+          },
+          "transition": "retained",
+          "measured_presets": 2,
+          "post_pilot_correct": 3,
+          "post_pilot_assigned": 3,
+          "maintenance_adapter_completions": 0,
+          "solve_adapter_completions": 4
+        },
+        "wiki": {
+          "actions": {
+            "before": "pass",
+            "transfer": "pass",
+            "exception": "pass",
+            "diagnose": "pass"
+          },
+          "transition": "retained",
+          "measured_presets": 2,
+          "post_pilot_correct": 3,
+          "post_pilot_assigned": 3,
+          "maintenance_adapter_completions": 4,
+          "solve_adapter_completions": 4
+        }
+      }
+    }
+  }
+}

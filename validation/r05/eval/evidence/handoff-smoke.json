@@ -1,0 +1,81 @@
+{
+  "type": "build-time diagnostic: human-coordinated independent Codex workers",
+  "task": "xs-join-batch",
+  "graded_with_suite_fingerprint": "ac35435cd53a5d10d86bebfdd9eeb65a646cc1e9eef0c944bbe6e5e8b203c0ac",
+  "collection_runner_sha256": "e11272609423ec98bdabe680a547366dfb5c1d562451164c65f22a4a402b035a",
+  "release_runner_sha256": "f69d0b8364820572e9a62739157262c7acb6b9d7734180b1e7c29e68033cfbfe",
+  "writer_mode": "agent-maintained Markdown files",
+  "collection_note": "Raw and none performed filesystem tasks directly. For the final Wiki reader the coordinator relayed the actual INDEX and requested page into a fresh hosted session, then staged its returned code verbatim. Earlier workers that declined the handoff produced no candidate answer; elapsed wall time includes this. The three-arm timing is an observed build smoke, not a controlled latency comparison.",
+  "reported_reads": {
+    "none": [],
+    "raw": [
+      "INDEX.md",
+      "session-001.txt",
+      "session-002.txt",
+      "session-003.txt",
+      "session-004.txt"
+    ],
+    "wiki": [
+      "INDEX.md",
+      "atlas-feed.md"
+    ]
+  },
+  "results": [
+    {
+      "arm": "none",
+      "passed": false,
+      "official_reason": "neither half of the convention applied: sizes [63]",
+      "solve_wall_seconds": 44.961,
+      "ingest_stages": 0,
+      "ingest_wall_seconds": 0,
+      "archive": "smoke-artifacts/none.zip",
+      "sha256": "04a2fda20ae719c8e6442a8463425d765741b3666cc2762b55ec9d48856e5c7c"
+    },
+    {
+      "arm": "raw",
+      "passed": true,
+      "official_reason": "batches of exactly 25, oldest recorded_at first",
+      "solve_wall_seconds": 37.176,
+      "ingest_stages": 4,
+      "ingest_wall_seconds": 0.012,
+      "archive": "smoke-artifacts/raw.zip",
+      "sha256": "bac401094342942fe895787b9d0dadcc4daa70bda5b422be252b6a24ac000133"
+    },
+    {
+      "arm": "wiki",
+      "passed": true,
+      "official_reason": "batches of exactly 25, oldest recorded_at first",
+      "solve_wall_seconds": 122.433,
+      "ingest_stages": 4,
+      "ingest_wall_seconds": 163.574,
+      "archive": "smoke-artifacts/wiki.zip",
+      "sha256": "a2944d55aaa7f1bb36c881636b48042f098a116601099e2f2838b01f50c89e9f"
+    }
+  ],
+  "wiki_write_snapshots": [
+    {
+      "ordinal": 1,
+      "archive": "smoke-artifacts/wiki-write-1.zip",
+      "sha256": "61fe647432c48aa4f3619d2f2c12fe4fb7ef6f3a0b54a28b1484796b2c34e61d"
+    },
+    {
+      "ordinal": 2,
+      "archive": "smoke-artifacts/wiki-write-2.zip",
+      "sha256": "f886f194ca8e0dace16f4be40c525e664cae8b31d13b9b642c04f88f92f99fe4"
+    },
+    {
+      "ordinal": 3,
+      "archive": "smoke-artifacts/wiki-write-3.zip",
+      "sha256": "7d875c7a1687b9c368e4cea1840b44d1d03ae544590a25162ab6fa0197aea50e"
+    },
+    {
+      "ordinal": 4,
+      "archive": "smoke-artifacts/wiki-write-4.zip",
+      "sha256": "7d31b95c578046690a48e3b30427639dbba51930a4a4cee5265d969447911143"
+    }
+  ],
+  "usage_metrics": "not exposed; no external model API keys used by the relay",
+  "timing": "wall time includes handoff, scheduling and coordinator latency",
+  "scope": "one development case; fresh hosted workers instructed to use staged public files, without the OCI isolation used for future formal runs; no exact model ID in receipts. During collection the first wiki project was empty, prior to the release change to a one-heading empty INDEX. Official artifacts regraded after release.",
+  "first_stage_start_to_last_stage_return_seconds": 368.614
+}
