@@ -1,8 +1,9 @@
-"""A host-independent interface to the frozen r01 file archive and evidence view."""
+"""A host-independent interface to frozen local wiki-memory engines."""
 import argparse
 import base64
 import builtins
 import contextlib
+from functools import lru_cache
 import hashlib
 import importlib.util
 import json
@@ -18,26 +19,28 @@ CANDIDATES = Path(__file__).resolve().parents[1] / "candidates"
 PROJECT_INDEX = "10-Projects/evaluation/INDEX.md"
 ARCHIVE_SHA = "b01fedc217f429d712057aaaef6ce32ae75e5465ef997ce96c822e76733aa48f"
 RENDER_SHA = "650b423f8e0cb66da19b27c44fea37176b237b25334b817f081af4ed777294ac"
+COMPACT_SHA = "e57c89acbaaddd0545e4927e1eeb6f8616dac6a95bd1a792f458d9aeaa7baad5"
+DEFAULT_ENGINE = "r01"
+ENGINES = ("r01", "r02")
 
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def load_frozen(relative, pin, archive=None):
-    # evidence.py uses a top-level source_wiki import. Resolve it for this module only,
-    # without changing the host's sys.path or replacing an unrelated source_wiki module.
+def load_frozen(relative, pin, **dependencies):
+    # Resolve the candidate's top-level imports privately, without changing host modules.
     path = CANDIDATES / relative
     source = path.read_bytes()
     if sha(source) != pin:
-        raise RuntimeError(f"Frozen r01 source does not match its pin: {relative}")
+        raise RuntimeError(f"Frozen engine source does not match its pin: {relative}")
     name = "_wiki_memory_" + pin
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
-    if archive is not None:
+    if dependencies:
         def resolve(target, globals=None, locals=None, fromlist=(), level=0):
-            if target == "source_wiki" and level == 0:
-                return archive
+            if level == 0 and target in dependencies:
+                return dependencies[target]
             return builtins.__import__(target, globals, locals, fromlist, level)
         module.__dict__["__builtins__"] = {**vars(builtins), "__import__": resolve}
     sys.modules[name] = module  # dataclasses resolves annotations through the defining module
@@ -46,7 +49,12 @@ def load_frozen(relative, pin, archive=None):
 
 
 _archive = load_frozen("source_wiki/source_wiki.py", ARCHIVE_SHA)
-_evidence = load_frozen("evidence_wiki/evidence.py", RENDER_SHA, _archive)
+_evidence = load_frozen("evidence_wiki/evidence.py", RENDER_SHA, source_wiki=_archive)
+
+
+@lru_cache(maxsize=1)
+def compact_engine():
+    return load_frozen("compact_wiki/compact.py", COMPACT_SHA, source_wiki=_archive, evidence=_evidence)
 
 
 def logical(name):
@@ -67,10 +75,16 @@ def clone_file(src, dest):
 class WikiMemory:
     """A host binds one local root and a logical project. Sessions pin immutable views."""
 
-    def __init__(self, store, project):
+    def __init__(self, store, project, *, engine=DEFAULT_ENGINE):
         if not isinstance(project, str) or not project:
             raise ValueError("A project key is required")
-        self.root = Path(store).resolve() / "projects" / sha(project.encode("utf-8"))
+        if engine not in ENGINES:
+            raise ValueError("Unknown wiki-memory engine")
+        self._compact = compact_engine() if engine == "r02" else None
+        root = Path(store).resolve()
+        if self._compact is not None:
+            root = root / "engines" / "r02"
+        self.root = root / "projects" / sha(project.encode("utf-8"))
         self.generations = self.root / "generations"
         self.generations.mkdir(parents=True, exist_ok=True)
         self.db = self.root / "sessions.sqlite3"
@@ -110,6 +124,8 @@ class WikiMemory:
                 pending = Path(tmp) / "memory"
                 shutil.copytree(self.generations / head, pending, copy_function=clone_file)
                 archived = _archive.Archive(pending, source, ("INDEX.md", PROJECT_INDEX))
+                if self._compact is not None:
+                    self._compact.Book(pending).write_pages(pending, ("INDEX.md", PROJECT_INDEX))
                 receipt = archived.receipt()
                 if archived.created:
                     new_head = uuid4().hex
@@ -131,11 +147,27 @@ class WikiMemory:
                 path = work / rel
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(value.encode("utf-8") if isinstance(value, str) else value)
-            view, anchors = _evidence.render(memory, prompt, work)
+            if self._compact is None:
+                view, anchors = _evidence.render(memory, prompt, work)
+                extra = {}
+            else:
+                view, anchors, coverage = self._compact.Book(memory).render(memory, prompt, work)
+                extra = {"coverage":coverage}
+        # The frozen host first wrote the rendered bytes, then read them with universal
+        # newlines for both prompt injection and file tools. R02 can inline raw CRLF.
+        visible = view.replace("\r\n", "\n").replace("\r", "\n")
+        if visible != view:
+            extra["rendered_index_sha256"] = sha(view.encode("utf-8"))
         with self.connection() as db:
             db.execute("INSERT INTO views VALUES(?,?,?) ON CONFLICT(session) DO UPDATE SET "
-                       "generation=excluded.generation,view=excluded.view", (session,memory.name,view))
-        return {"index":view, "index_sha256":sha(view.encode("utf-8")), "anchors":anchors}
+                       "generation=excluded.generation,view=excluded.view", (session,memory.name,visible))
+        return {"index":visible, "index_sha256":sha(visible.encode("utf-8")), "anchors":anchors, **extra}
+
+    def _visible_body(self, memory, path, view):
+        rel = path.relative_to(memory).as_posix()
+        if view is not None and (rel == "INDEX.md" or self._compact is not None and rel == PROJECT_INDEX):
+            return view
+        return path.read_text(encoding="utf-8")
 
     def read(self, ref, session=None):
         memory, view = self._snapshot(session)
@@ -148,11 +180,9 @@ class WikiMemory:
         path = memory / rel
         if is_link and path.suffix != ".md" and not path.is_file():
             path = Path(str(path) + ".md")
-        if path == memory / "INDEX.md" and view is not None:
-            return view
         if not path.is_file():
             raise ValueError("Unknown file reference")
-        return path.read_text(encoding="utf-8")
+        return self._visible_body(memory,path,view)
 
     def list_files(self, session=None):
         memory, _ = self._snapshot(session)
@@ -165,7 +195,7 @@ class WikiMemory:
         for path in sorted(memory.rglob("*")):
             if path.is_file():
                 rel = path.relative_to(memory).as_posix()
-                body = view if rel == "INDEX.md" and view is not None else path.read_text(encoding="utf-8")
+                body = self._visible_body(memory,path,view)
                 hits.extend([rel, n, line] for n,line in enumerate(body.splitlines(),1) if folded in line.casefold())
         return hits
 
@@ -198,8 +228,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--store",type=Path,required=True)
     parser.add_argument("--project",required=True)
+    parser.add_argument("--engine",choices=ENGINES,default=DEFAULT_ENGINE)
     opts = parser.parse_args()
-    project = WikiMemory(opts.store, opts.project)
+    project = WikiMemory(opts.store, opts.project, engine=opts.engine)
     for line in sys.stdin:
         try:
             result = {"ok": True, "result": dispatch(project,json.loads(line))}

@@ -18,13 +18,14 @@ sys.path.insert(0,str(ROOT))
 from plugin import WikiMemory
 
 
-def original():
+def original(candidate="evidence_wiki"):
     # Load the historical MCP implementation directly from this release. The fixture never calls a model.
     sys.path.insert(0,str(ROOT/"historical-harness"))
     import codex_tools
     import codex_adapter
-    sys.path.insert(0,str(ROOT/"candidates/evidence_wiki"))
-    spec=importlib.util.spec_from_file_location("ref_r01",ROOT/"candidates/evidence_wiki/adapter.py")
+    directory=ROOT/"candidates"/candidate
+    sys.path.insert(0,str(directory))
+    spec=importlib.util.spec_from_file_location("ref_"+candidate,directory/"adapter.py")
     mod=importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod, codex_tools.Stage
