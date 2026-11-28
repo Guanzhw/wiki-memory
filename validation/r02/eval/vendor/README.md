@@ -1,0 +1,9 @@
+# Upstream source provenance
+
+This directory vendors a byte-identical subset of GiulioDER/agent-memory-bench at revision `f460123bf7cc951bf09af8ccb37135d365c42211`. The original Apache 2.0 license is included at `agent-memory-bench/LICENSE`. Upstream classifies the authored/generated fixture data as synthetic. Recorded transcripts contain original paths and timestamps. [Upstream at the pinned revision](https://github.com/GiulioDER/agent-memory-bench/tree/f460123bf7cc951bf09af8ccb37135d365c42211) · [Corpus description](https://github.com/GiulioDER/agent-memory-bench/blob/f460123bf7cc951bf09af8ccb37135d365c42211/corpus/README.md)
+
+`source-lock.json` lists SHA-256 for each of the 94 vendored files. It includes the license, public working trees, task descriptions, transcripts, hidden oracles, original executable checkers, their original Python imports and reference solutions. Source path names are relative to `agent-memory-bench/`; bytes were copied from the revision's GitHub tarball. The full upstream corpus manifest is included for independent transcript hash checks. The local exercise manifest, sampling, launcher and split definitions are project adaptations outside this vendor directory.
+
+From `eval/`, run `python fetch_sources.py` to verify the subset locally. `python fetch_sources.py --fetch` can restore missing or altered files directly from the pinned GitHub raw endpoints. All evaluation runs and reference controls use the local copy.
+
+The upstream repository is public. Keeping the oracles/checker, reference solutions, source paths, task metadata and suite manifest on the evaluator side prevents ordinary answer disclosure via the model's tools. A model with unrestricted access to the evaluator's host or internet could retrieve public answers. A held-out family here means withheld from tuning in this project, not secret or guaranteed unseen during pretraining.

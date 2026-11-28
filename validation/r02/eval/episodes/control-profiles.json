@@ -1,0 +1,8 @@
+{
+  "continuous/dev":{"informed":"++++","stale":"++--","overgeneralized":"++--","partial":"-+--","generic":"----"},
+  "continuous/confirmation":{"informed":"++++","stale":"++--","overgeneralized":"++--","partial":"-+--","generic":"----"},
+  "feedback/dev":{"informed":"++++","stale":"++-+","repaired":"-+++","lucky":"+---"},
+  "feedback/confirmation":{"informed":"++++","stale":"++-+","repaired":"-+++","lucky":"+---"},
+  "travel/dev":{"informed":"+++++","base-copy":"-----","previous-guest":"-----","ignores-joins":"+-+--"},
+  "travel/confirmation":{"informed":"+++++","base-copy":"-----","previous-guest":"-----","ignores-joins":"+-++-"}
+}

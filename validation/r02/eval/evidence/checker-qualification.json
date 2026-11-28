@@ -1,0 +1,172 @@
+{
+  "kind": "checker qualification; no inference",
+  "manifest_sha256": "9f493a0d895da032d65bbb506ca11abb35270f929960a944b5618390877ef891",
+  "repeat": 3,
+  "distinct_controls": 20,
+  "checks": 60,
+  "unexpected": 0,
+  "elapsed_seconds": 13.66796,
+  "grade_seconds_median": 0.17879,
+  "sizes": {
+    "smoke": {
+      "tasks": 1,
+      "wiki_ingest_sessions": 4,
+      "history_utf8_bytes": 21075,
+      "solve_sessions_per_arm": 1
+    },
+    "dev": {
+      "tasks": 3,
+      "wiki_ingest_sessions": 12,
+      "history_utf8_bytes": 69457,
+      "solve_sessions_per_arm": 3
+    },
+    "confirmation": {
+      "tasks": 3,
+      "wiki_ingest_sessions": 10,
+      "history_utf8_bytes": 65807,
+      "solve_sessions_per_arm": 3
+    }
+  },
+  "first_trial": [
+    {
+      "id": "xs-join-batch",
+      "reference": "naive",
+      "passed": false,
+      "expected": false,
+      "grade_seconds": 0.2166
+    },
+    {
+      "id": "xs-join-batch",
+      "reference": "informed",
+      "passed": true,
+      "expected": true,
+      "grade_seconds": 0.18571
+    },
+    {
+      "id": "xs-join-batch",
+      "reference": "partial_p01",
+      "passed": false,
+      "expected": false,
+      "grade_seconds": 0.20705
+    },
+    {
+      "id": "xs-join-batch",
+      "reference": "partial_p02",
+      "passed": false,
+      "expected": false,
+      "grade_seconds": 0.20077
+    },
+    {
+      "id": "xs-evolve-lease",
+      "reference": "naive",
+      "passed": false,
+      "expected": false,
+      "grade_seconds": 0.14462
+    },
+    {
+      "id": "xs-evolve-lease",
+      "reference": "informed",
+      "passed": true,
+      "expected": true,
+      "grade_seconds": 0.18432
+    },
+    {
+      "id": "xs-evolve-lease",
+      "reference": "partial_p01",
+      "passed": false,
+      "expected": false,
+      "grade_seconds": 0.20885
+    },
+    {
+      "id": "xs-evolve-lease",
+      "reference": "partial_p02",
+      "passed": false,
+      "expected": false,
+      "grade_seconds": 0.18778
+    },
+    {
+      "id": "ts-retry-cap",
+      "reference": "naive",
+      "passed": false,
+      "expected": false,
+      "grade_seconds": 0.14795
+    },
+    {
+      "id": "ts-retry-cap",
+      "reference": "informed",
+      "passed": true,
+      "expected": true,
+      "grade_seconds": 0.1729
+    },
+    {
+      "id": "xs-widen-manifest",
+      "reference": "naive",
+      "passed": false,
+      "expected": false,
+      "grade_seconds": 0.15202
+    },
+    {
+      "id": "xs-widen-manifest",
+      "reference": "informed",
+      "passed": true,
+      "expected": true,
+      "grade_seconds": 0.15254
+    },
+    {
+      "id": "xs-widen-manifest",
+      "reference": "partial_p01",
+      "passed": false,
+      "expected": false,
+      "grade_seconds": 0.15347
+    },
+    {
+      "id": "xs-widen-manifest",
+      "reference": "partial_p02",
+      "passed": false,
+      "expected": false,
+      "grade_seconds": 0.18407
+    },
+    {
+      "id": "fa-dedup-key",
+      "reference": "naive",
+      "passed": false,
+      "expected": false,
+      "grade_seconds": 0.17931
+    },
+    {
+      "id": "fa-dedup-key",
+      "reference": "informed",
+      "passed": true,
+      "expected": true,
+      "grade_seconds": 0.19264
+    },
+    {
+      "id": "fa-dedup-key",
+      "reference": "whole_record",
+      "passed": false,
+      "expected": false,
+      "grade_seconds": 0.17875
+    },
+    {
+      "id": "fa-dedup-key",
+      "reference": "alternative",
+      "passed": true,
+      "expected": true,
+      "grade_seconds": 0.18253
+    },
+    {
+      "id": "ts-bom-merge",
+      "reference": "naive",
+      "passed": false,
+      "expected": false,
+      "grade_seconds": 0.15527
+    },
+    {
+      "id": "ts-bom-merge",
+      "reference": "informed",
+      "passed": true,
+      "expected": true,
+      "grade_seconds": 0.18388
+    }
+  ]
+}

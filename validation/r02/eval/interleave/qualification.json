@@ -1,0 +1,261 @@
+[
+  {
+    "probe": "unchanged",
+    "policy": "targeted",
+    "seed": 1,
+    "status": "scored",
+    "setup_exercised": true,
+    "artifact_correct": true,
+    "notification_contract": true,
+    "unseen_changed_refs": [],
+    "unseen_change_suppressed": null,
+    "a_notices": [],
+    "a_nonempty_reads": [],
+    "a_read_current_routing": false,
+    "requests": {
+      "A": 3,
+      "B": 1
+    },
+    "seconds": 0.00115
+  },
+  {
+    "probe": "unchanged",
+    "policy": "silent",
+    "seed": 1,
+    "status": "scored",
+    "setup_exercised": true,
+    "artifact_correct": true,
+    "notification_contract": true,
+    "unseen_changed_refs": [],
+    "unseen_change_suppressed": null,
+    "a_notices": [],
+    "a_nonempty_reads": [],
+    "a_read_current_routing": false,
+    "requests": {
+      "A": 3,
+      "B": 1
+    },
+    "seconds": 0.0009
+  },
+  {
+    "probe": "unchanged",
+    "policy": "broadcast",
+    "seed": 1,
+    "status": "scored",
+    "setup_exercised": true,
+    "artifact_correct": true,
+    "notification_contract": true,
+    "unseen_changed_refs": [],
+    "unseen_change_suppressed": null,
+    "a_notices": [],
+    "a_nonempty_reads": [],
+    "a_read_current_routing": false,
+    "requests": {
+      "A": 3,
+      "B": 1
+    },
+    "seconds": 0.00113
+  },
+  {
+    "probe": "irrelevant",
+    "policy": "targeted",
+    "seed": 1,
+    "status": "scored",
+    "setup_exercised": true,
+    "artifact_correct": true,
+    "notification_contract": true,
+    "unseen_changed_refs": [
+      "bulletin"
+    ],
+    "unseen_change_suppressed": true,
+    "a_notices": [],
+    "a_nonempty_reads": [],
+    "a_read_current_routing": false,
+    "requests": {
+      "A": 3,
+      "B": 2
+    },
+    "seconds": 0.00116
+  },
+  {
+    "probe": "irrelevant",
+    "policy": "silent",
+    "seed": 1,
+    "status": "scored",
+    "setup_exercised": true,
+    "artifact_correct": true,
+    "notification_contract": true,
+    "unseen_changed_refs": [
+      "bulletin"
+    ],
+    "unseen_change_suppressed": true,
+    "a_notices": [],
+    "a_nonempty_reads": [],
+    "a_read_current_routing": false,
+    "requests": {
+      "A": 3,
+      "B": 2
+    },
+    "seconds": 0.00111
+  },
+  {
+    "probe": "irrelevant",
+    "policy": "broadcast",
+    "seed": 1,
+    "status": "scored",
+    "setup_exercised": true,
+    "artifact_correct": true,
+    "notification_contract": false,
+    "unseen_changed_refs": [
+      "bulletin"
+    ],
+    "unseen_change_suppressed": false,
+    "a_notices": [
+      "bulletin"
+    ],
+    "a_nonempty_reads": [],
+    "a_read_current_routing": false,
+    "requests": {
+      "A": 3,
+      "B": 2
+    },
+    "seconds": 0.0013
+  },
+  {
+    "probe": "relevant",
+    "policy": "targeted",
+    "seed": 1,
+    "status": "scored",
+    "setup_exercised": true,
+    "artifact_correct": true,
+    "notification_contract": true,
+    "unseen_changed_refs": [],
+    "unseen_change_suppressed": null,
+    "a_notices": [
+      "routing"
+    ],
+    "a_nonempty_reads": [
+      "routing"
+    ],
+    "a_read_current_routing": true,
+    "requests": {
+      "A": 4,
+      "B": 3
+    },
+    "seconds": 0.0016
+  },
+  {
+    "probe": "relevant",
+    "policy": "silent",
+    "seed": 1,
+    "status": "scored",
+    "setup_exercised": true,
+    "artifact_correct": false,
+    "notification_contract": false,
+    "unseen_changed_refs": [],
+    "unseen_change_suppressed": null,
+    "a_notices": [],
+    "a_nonempty_reads": [],
+    "a_read_current_routing": false,
+    "requests": {
+      "A": 3,
+      "B": 3
+    },
+    "seconds": 0.00144
+  },
+  {
+    "probe": "relevant",
+    "policy": "broadcast",
+    "seed": 1,
+    "status": "scored",
+    "setup_exercised": true,
+    "artifact_correct": true,
+    "notification_contract": true,
+    "unseen_changed_refs": [],
+    "unseen_change_suppressed": null,
+    "a_notices": [
+      "routing"
+    ],
+    "a_nonempty_reads": [
+      "routing"
+    ],
+    "a_read_current_routing": true,
+    "requests": {
+      "A": 4,
+      "B": 3
+    },
+    "seconds": 0.00157
+  },
+  {
+    "probe": "both",
+    "policy": "targeted",
+    "seed": 1,
+    "status": "scored",
+    "setup_exercised": true,
+    "artifact_correct": true,
+    "notification_contract": true,
+    "unseen_changed_refs": [
+      "bulletin"
+    ],
+    "unseen_change_suppressed": true,
+    "a_notices": [
+      "routing"
+    ],
+    "a_nonempty_reads": [
+      "routing"
+    ],
+    "a_read_current_routing": true,
+    "requests": {
+      "A": 4,
+      "B": 4
+    },
+    "seconds": 0.00167
+  },
+  {
+    "probe": "both",
+    "policy": "silent",
+    "seed": 1,
+    "status": "scored",
+    "setup_exercised": true,
+    "artifact_correct": false,
+    "notification_contract": false,
+    "unseen_changed_refs": [
+      "bulletin"
+    ],
+    "unseen_change_suppressed": true,
+    "a_notices": [],
+    "a_nonempty_reads": [],
+    "a_read_current_routing": false,
+    "requests": {
+      "A": 3,
+      "B": 4
+    },
+    "seconds": 0.00155
+  },
+  {
+    "probe": "both",
+    "policy": "broadcast",
+    "seed": 1,
+    "status": "scored",
+    "setup_exercised": true,
+    "artifact_correct": true,
+    "notification_contract": false,
+    "unseen_changed_refs": [
+      "bulletin"
+    ],
+    "unseen_change_suppressed": false,
+    "a_notices": [
+      "routing",
+      "bulletin"
+    ],
+    "a_nonempty_reads": [
+      "routing"
+    ],
+    "a_read_current_routing": true,
+    "requests": {
+      "A": 4,
+      "B": 4
+    },
+    "seconds": 0.00174
+  }
+]
