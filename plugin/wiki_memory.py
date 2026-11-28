@@ -23,8 +23,9 @@ RENDER_SHA = "650b423f8e0cb66da19b27c44fea37176b237b25334b817f081af4ed777294ac"
 COMPACT_SHA = "e57c89acbaaddd0545e4927e1eeb6f8616dac6a95bd1a792f458d9aeaa7baad5"
 ADAPTIVE_SHA = "a8a806202d448f29516602ee01452ada8e5305ecfc73757a2a4b71e8f3318b1e"
 RECORD_SHA = "bce393d3fc31e1e1726603772f7b2ad6d214bd022a36bd0a99eeabb04a4bce45"
+REF_SHA = "a15d5289b725cff763293d9e538482148159cc1645a7689cbdeedf0be5c9bf1e"
 DEFAULT_ENGINE = "r01"
-ENGINES = ("r01", "r02", "r03", "r04", "r05")
+ENGINES = ("r01", "r02", "r03", "r04", "r05", "r06")
 
 
 def sha(data):
@@ -74,6 +75,12 @@ def record_engine():
                        evidence=_evidence, sys=SimpleNamespace(path=[]))
 
 
+@lru_cache(maxsize=1)
+def ref_engine():
+    return load_frozen("ref_wiki/refs.py", REF_SHA, source_wiki=_archive,
+                       evidence=_evidence, sys=SimpleNamespace(path=[]))
+
+
 def logical(name):
     ref = PurePosixPath(name)
     if not name or not ref.parts or ref.is_absolute() or PureWindowsPath(name).drive or ".." in ref.parts or "\\" in name or "\x00" in name:
@@ -101,6 +108,7 @@ class WikiMemory:
         self._compact = compact_engine() if engine == "r02" else None
         self._adaptive = adaptive_engine() if engine in ("r03","r04") else None
         self._records = record_engine() if engine == "r05" else None
+        self._refs = ref_engine() if engine == "r06" else None
         root = Path(store).resolve()
         if engine != "r01":
             root = root / "engines" / engine
@@ -153,18 +161,36 @@ class WikiMemory:
                     db.execute("UPDATE project SET head=? WHERE id=1", (new_head,))
                 return receipt
 
+    def _session_tree(self, memory, files):
+        with tempfile.TemporaryDirectory(prefix=".reading-", dir=self.root) as directory:
+            shadow = Path(directory) / "memory"
+            shutil.copytree(memory, shadow, copy_function=clone_file)
+            for name, body in files.items():
+                _archive.save(shadow / name, body)
+            generation = "view-" + uuid4().hex
+            shadow.rename(self.generations / generation)
+        return generation
+
     def _reading_view(self, memory, prompt, work):
+        if self._refs is not None:
+            files, records = self._refs.project(memory, work)
+            # R01 ranks the persistent originals before the reader sees substitutions.
+            view, anchors = _evidence.render(memory, prompt, work)
+            if not files:
+                return memory.name, view, anchors, {"branch":"r01", "records":records}
+            for name, body in files.items():
+                path = memory / name
+                if name not in records and path.exists() and path.read_bytes() != body:
+                    raise ValueError("a derived reference path collides with existing data")
+            # Only the root index is injected on the frozen R01 path.
+            files["INDEX.md"] = view.encode("utf-8")
+            generation = self._session_tree(memory, files)
+            return generation, view, anchors, {"branch":"refs", "records":records}
         if self._records is not None:
             view, pages, anchors, coverage = self._records.render(memory, prompt, work)
-            with tempfile.TemporaryDirectory(prefix=".reading-", dir=self.root) as directory:
-                shadow = Path(directory) / "memory"
-                shutil.copytree(memory, shadow, copy_function=clone_file)
-                for name, body in pages.items():
-                    _archive.save(shadow / name, body)
-                for name in ("INDEX.md", PROJECT_INDEX):
-                    _archive.save(shadow / name, view.encode("utf-8"))
-                generation = "view-" + uuid4().hex
-                shadow.rename(self.generations / generation)
+            for name in ("INDEX.md", PROJECT_INDEX):
+                pages[name] = view.encode("utf-8")
+            generation = self._session_tree(memory, pages)
             return generation, view, anchors, {"coverage":coverage}
         if self._adaptive is not None:
             book = self._adaptive.Book(memory)
