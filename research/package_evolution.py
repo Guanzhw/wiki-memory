@@ -153,7 +153,9 @@ def pack(repo, allow, result_file, result_ref, out):
                "checked":"git bundle verify; independent mirror refs and git fsck --full --strict; clean checkout"}
         (delivery/"REFS.json").write_text(canonical(proof),encoding="utf-8")
         graph=git(mirror,"log","--branches","--tags","--graph","--decorate=short","--oneline","--color=never")
-        (delivery/"EVOLUTION.txt").write_bytes(graph)
+        # Let readers see the measured outcome and its commit graph without installing Git.
+        summary = result_bytes.rstrip() + b"\n\n" if result_file.endswith(".md") else b""
+        (delivery/"EVOLUTION.txt").write_bytes(summary + graph)
         (delivery/"RESTORE.md").write_text(
             "# Restore the research history\n\nRun in the extracted folder.\n\n"
             "    sha256sum -c SHA256SUMS\n"
