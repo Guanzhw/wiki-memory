@@ -1,0 +1,144 @@
+{
+  "candidate_wave_wall_seconds": 63.18164038658142,
+  "codex_binary_sha256": "981ade7b03926534c654fd718ced3a9f378b7b2841271e29156f939462d176e9",
+  "codex_cli_version": "codex-cli 0.159.0-alpha.3",
+  "conditions": {
+    "candidate": {
+      "by_origin": {
+        "fresh": {
+          "cached_tokens": 288169,
+          "input_tokens": 396660,
+          "output_tokens": 12891,
+          "reasoning_tokens": 8225,
+          "requests": 59,
+          "upper_nanodollars": 56028000
+        },
+        "reused": {
+          "cached_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0,
+          "requests": 0,
+          "upper_nanodollars": 0
+        }
+      },
+      "project_sources": {
+        "continuous": {
+          "origin_kind": "fresh",
+          "receipts_db_sha256": "bc90bbf1b43ffa837fdc43f19028fc4566af40046b33dfbb338390041aec7621",
+          "runtime_freeze_sha256": "372af5b67f020cc842d6f8f0ded80969e707e8b091769a205d337263046a45c5",
+          "scenario_sha256": "7a96cc54e779d58eb96c24f42bd4aba6c4484ff9b36b2fdce6f808e65713cac0",
+          "sealed_outcomes_sha256": "19a864b468aed0436296ace4ce44a9f87bc791c20e2c43ca09df2c336d323924"
+        },
+        "feedback": {
+          "origin_kind": "fresh",
+          "receipts_db_sha256": "bc90bbf1b43ffa837fdc43f19028fc4566af40046b33dfbb338390041aec7621",
+          "runtime_freeze_sha256": "372af5b67f020cc842d6f8f0ded80969e707e8b091769a205d337263046a45c5",
+          "scenario_sha256": "6fc3a7b3b8e2b9cf0ceaa60cf420862ba4c3347d3ef05813e0a70cd4bc761051",
+          "sealed_outcomes_sha256": "19a864b468aed0436296ace4ce44a9f87bc791c20e2c43ca09df2c336d323924"
+        },
+        "travel": {
+          "origin_kind": "fresh",
+          "receipts_db_sha256": "bc90bbf1b43ffa837fdc43f19028fc4566af40046b33dfbb338390041aec7621",
+          "runtime_freeze_sha256": "372af5b67f020cc842d6f8f0ded80969e707e8b091769a205d337263046a45c5",
+          "scenario_sha256": "f2b58a9a7430bccb3f3926eaf7c1bc766e95b9eafaa64e16ac0cb121b003f8bc",
+          "sealed_outcomes_sha256": "19a864b468aed0436296ace4ce44a9f87bc791c20e2c43ca09df2c336d323924"
+        }
+      }
+    },
+    "incumbent": {
+      "by_origin": {
+        "fresh": {
+          "cached_tokens": 92952,
+          "input_tokens": 124712,
+          "output_tokens": 4982,
+          "reasoning_tokens": 3106,
+          "requests": 20,
+          "upper_nanodollars": 18080000
+        },
+        "reused": {
+          "cached_tokens": 313161,
+          "input_tokens": 418106,
+          "output_tokens": 8117,
+          "reasoning_tokens": 3926,
+          "requests": 52,
+          "upper_nanodollars": 56321750
+        }
+      },
+      "project_sources": {
+        "continuous": {
+          "origin_kind": "reused",
+          "receipts_db_sha256": "dc56f9ab7b27b341496f8a81b96ab8fabf658961e95bd40c070b59d05d0fbf15",
+          "runtime_freeze_sha256": "7387268d1a0fdb2fd523b95b435e086c9f8861b187beb2288ca67b385f05e7e2",
+          "scenario_sha256": "7a96cc54e779d58eb96c24f42bd4aba6c4484ff9b36b2fdce6f808e65713cac0",
+          "sealed_outcomes_sha256": "2e3281a7015ecbe2353766b0a350ba116cd6e22ded590c463830dbc543cd2373"
+        },
+        "feedback": {
+          "origin_kind": "fresh",
+          "receipts_db_sha256": "0d7883e8595cf34c9b80d97cd11ac0ef27e47c9645ef0746e7f82a507300fa64",
+          "runtime_freeze_sha256": "86058d0556ca1864e5442321ad4e8c83247d13a2e872a6da746977da67f879c5",
+          "scenario_sha256": "6fc3a7b3b8e2b9cf0ceaa60cf420862ba4c3347d3ef05813e0a70cd4bc761051",
+          "sealed_outcomes_sha256": "6b5075731de27162c59cca921f632eecdb52c9bf2fec9e6b88f53fef5e5d097d"
+        },
+        "travel": {
+          "origin_kind": "reused",
+          "receipts_db_sha256": "dc56f9ab7b27b341496f8a81b96ab8fabf658961e95bd40c070b59d05d0fbf15",
+          "runtime_freeze_sha256": "7387268d1a0fdb2fd523b95b435e086c9f8861b187beb2288ca67b385f05e7e2",
+          "scenario_sha256": "f2b58a9a7430bccb3f3926eaf7c1bc766e95b9eafaa64e16ac0cb121b003f8bc",
+          "sealed_outcomes_sha256": "2e3281a7015ecbe2353766b0a350ba116cd6e22ded590c463830dbc543cd2373"
+        }
+      }
+    },
+    "reference": {
+      "by_origin": {
+        "fresh": {
+          "cached_tokens": 280407,
+          "input_tokens": 351759,
+          "output_tokens": 14875,
+          "reasoning_tokens": 5681,
+          "requests": 48,
+          "upper_nanodollars": 51407375
+        },
+        "reused": {
+          "cached_tokens": 906726,
+          "input_tokens": 1128976,
+          "output_tokens": 45788,
+          "reasoning_tokens": 17420,
+          "requests": 133,
+          "upper_nanodollars": 164016000
+        }
+      },
+      "project_sources": {
+        "continuous": {
+          "origin_kind": "reused",
+          "receipts_db_sha256": "2f128a8d64a871495d16c723867c851aa7d859bbcb3c7c818e93885140a9a229",
+          "runtime_freeze_sha256": "c50d8b529d8ccf91dd957078ea8b5f096487594f3edd30a5502e0e8521871ec9",
+          "scenario_sha256": "7a96cc54e779d58eb96c24f42bd4aba6c4484ff9b36b2fdce6f808e65713cac0",
+          "sealed_outcomes_sha256": "b65d7e6fc393c4fb4a2c45018dbb2dc89f69eeac95ba10d92649768585f60c63"
+        },
+        "feedback": {
+          "origin_kind": "fresh",
+          "receipts_db_sha256": "0e1e44c1c8da5efc5eab535f87d2dcf3e8e6d92802d7ba671b8bd8783d98a596",
+          "runtime_freeze_sha256": "083a2c9aa95aeb4495013b2923da30b42e193e208b4532d18778a2363bfcb899",
+          "scenario_sha256": "6fc3a7b3b8e2b9cf0ceaa60cf420862ba4c3347d3ef05813e0a70cd4bc761051",
+          "sealed_outcomes_sha256": "52fd66dbff307fc6c80fb0070c39d1aba20e560e227f306faecc51f9b5a17cc3"
+        },
+        "travel": {
+          "origin_kind": "reused",
+          "receipts_db_sha256": "2f128a8d64a871495d16c723867c851aa7d859bbcb3c7c818e93885140a9a229",
+          "runtime_freeze_sha256": "c50d8b529d8ccf91dd957078ea8b5f096487594f3edd30a5502e0e8521871ec9",
+          "scenario_sha256": "f2b58a9a7430bccb3f3926eaf7c1bc766e95b9eafaa64e16ac0cb121b003f8bc",
+          "sealed_outcomes_sha256": "b65d7e6fc393c4fb4a2c45018dbb2dc89f69eeac95ba10d92649768585f60c63"
+        }
+      }
+    }
+  },
+  "cost_unit": "USD nanodollars upper bound per settled receipt in the original experiment ledger; no invoice.",
+  "decision_sha256": "3e535d437f7ba69efb87f8e95d549e776a81d78ccd34ecf3a989f9a27f5370a9",
+  "model": "gpt-6-luna",
+  "per_action_sha256": "d9280ccfadec2d4cc25d3c9b8b55cc6b204b6e2b98f939d03a8c47594e76a009",
+  "schema": "wiki-token-evidence/1",
+  "token_evidence_sha256": "e49f5fd7806b83c26c06e7cef72764964f2f2c9a297090629b53295421c1be89",
+  "usage": "The total is input plus output. Cached and reasoning tokens are subsets. The same receipt alias can recur in other rounds when history was reused.",
+  "validation_manifest_sha256": "6f1fb71b6420c828683f641b40c4f37e04d60e1a58fd97c2eb9a48067a0ef00b"
+}
