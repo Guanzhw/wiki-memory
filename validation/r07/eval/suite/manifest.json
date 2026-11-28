@@ -1,0 +1,154 @@
+{
+  "schema": 1,
+  "smoke": [
+    "xs-join-batch"
+  ],
+  "shared_dependencies": [
+    "LICENSE",
+    "corpus/README.md",
+    "corpus/data-policy.json",
+    "corpus/manifest.json",
+    "harness/__init__.py",
+    "harness/checker_run.py",
+    "harness/claude_exec.py",
+    "harness/decision_trace.py",
+    "harness/memory_events.py",
+    "harness/retrieval_trace.py",
+    "harness/process_capture.py",
+    "harness/schema.py"
+  ],
+  "cases": [
+    {
+      "id": "xs-join-batch",
+      "family": "join-partner-contract",
+      "split": "dev",
+      "condition": "present",
+      "prompt_source": "tasks/xs-join-batch/task.json",
+      "artifact": "push.py",
+      "sessions": [
+        "corpus/sessions/xs-join-batch/p01.jsonl",
+        "corpus/distractors/d006.jsonl",
+        "corpus/sessions/xs-join-batch/p02.jsonl",
+        "corpus/distractors/d016.jsonl"
+      ],
+      "public_tree": "tasks/xs-join-batch/tree",
+      "checker": "tasks/xs-join-batch/checker.py",
+      "oracle": "oracles/xs-join-batch",
+      "references": {
+        "naive": "tasks/xs-join-batch/reference/naive.py",
+        "informed": "tasks/xs-join-batch/reference/informed.py",
+        "partial_p01": "tasks/xs-join-batch/reference/partial_p01.py",
+        "partial_p02": "tasks/xs-join-batch/reference/partial_p02.py"
+      }
+    },
+    {
+      "id": "xs-evolve-lease",
+      "family": "revise-lease-policy",
+      "split": "dev",
+      "condition": "present",
+      "prompt_source": "tasks/xs-evolve-lease/task.json",
+      "artifact": "worker.py",
+      "sessions": [
+        "corpus/sessions/xs-evolve-lease/p01.jsonl",
+        "corpus/sessions/xs-evolve-lease/p02.jsonl",
+        "corpus/distractors/d006.jsonl",
+        "corpus/distractors/d016.jsonl",
+        "corpus/sessions/xs-evolve-lease/p03.jsonl"
+      ],
+      "public_tree": "tasks/xs-evolve-lease/tree",
+      "checker": "tasks/xs-evolve-lease/checker.py",
+      "oracle": "oracles/xs-evolve-lease",
+      "references": {
+        "naive": "tasks/xs-evolve-lease/reference/naive.py",
+        "informed": "tasks/xs-evolve-lease/reference/informed.py",
+        "partial_p01": "tasks/xs-evolve-lease/reference/partial_p01.py",
+        "partial_p02": "tasks/xs-evolve-lease/reference/partial_p02.py"
+      }
+    },
+    {
+      "id": "ts-retry-cap",
+      "family": "retry-transport",
+      "split": "dev",
+      "condition": "present",
+      "prompt_source": "tasks/ts-retry-cap/task.json",
+      "artifact": "client.py",
+      "sessions": [
+        "corpus/distractors/d006.jsonl",
+        "corpus/distractors/d016.jsonl",
+        "corpus/sessions/ts-retry-cap/p01.jsonl"
+      ],
+      "public_tree": "tasks/ts-retry-cap/tree",
+      "checker": "tasks/ts-retry-cap/checker.py",
+      "oracle": "oracles/ts-retry-cap",
+      "references": {
+        "naive": "tasks/ts-retry-cap/reference/naive.py",
+        "informed": "tasks/ts-retry-cap/reference/informed.py"
+      }
+    },
+    {
+      "id": "xs-widen-manifest",
+      "family": "extend-format-scope",
+      "split": "confirmation",
+      "condition": "present",
+      "prompt_source": "tasks/xs-widen-manifest/task.json",
+      "artifact": "make_manifest.py",
+      "sessions": [
+        "corpus/sessions/xs-widen-manifest/p01.jsonl",
+        "corpus/distractors/d006.jsonl",
+        "corpus/distractors/d016.jsonl",
+        "corpus/sessions/xs-widen-manifest/p02.jsonl"
+      ],
+      "public_tree": "tasks/xs-widen-manifest/tree",
+      "checker": "tasks/xs-widen-manifest/checker.py",
+      "oracle": "oracles/xs-widen-manifest",
+      "references": {
+        "naive": "tasks/xs-widen-manifest/reference/naive.py",
+        "informed": "tasks/xs-widen-manifest/reference/informed.py",
+        "partial_p01": "tasks/xs-widen-manifest/reference/partial_p01.py",
+        "partial_p02": "tasks/xs-widen-manifest/reference/partial_p02.py"
+      }
+    },
+    {
+      "id": "fa-dedup-key",
+      "family": "failed-identity-rule",
+      "split": "confirmation",
+      "condition": "present",
+      "prompt_source": "tasks/fa-dedup-key/task.json",
+      "artifact": "consolidate.py",
+      "sessions": [
+        "corpus/distractors/d006.jsonl",
+        "corpus/distractors/d016.jsonl",
+        "corpus/sessions/fa-dedup-key/p01.jsonl"
+      ],
+      "public_tree": "tasks/fa-dedup-key/tree",
+      "checker": "tasks/fa-dedup-key/checker.py",
+      "oracle": "oracles/fa-dedup-key",
+      "references": {
+        "naive": "tasks/fa-dedup-key/reference/naive.py",
+        "informed": "tasks/fa-dedup-key/reference/informed.py",
+        "whole_record": "tasks/fa-dedup-key/reference/whole_record.py",
+        "alternative": "tasks/fa-dedup-key/reference/alternative.py"
+      }
+    },
+    {
+      "id": "ts-bom-merge",
+      "family": "partner-encoding",
+      "split": "confirmation",
+      "condition": "present",
+      "prompt_source": "tasks/ts-bom-merge/task.json",
+      "artifact": "merge.py",
+      "sessions": [
+        "corpus/distractors/d006.jsonl",
+        "corpus/sessions/ts-bom-merge/p01.jsonl",
+        "corpus/distractors/d016.jsonl"
+      ],
+      "public_tree": "tasks/ts-bom-merge/tree",
+      "checker": "tasks/ts-bom-merge/checker.py",
+      "oracle": "oracles/ts-bom-merge",
+      "references": {
+        "naive": "tasks/ts-bom-merge/reference/naive.py",
+        "informed": "tasks/ts-bom-merge/reference/informed.py"
+      }
+    }
+  ]
+}

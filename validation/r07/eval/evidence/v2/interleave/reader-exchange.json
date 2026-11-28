@@ -1,0 +1,260 @@
+[
+  {
+    "request_messages": [
+      {
+        "role": "user",
+        "task": {
+          "type": "dispatch",
+          "instructions": "Prepare the current dispatch manifest for these jobs. Use the project's routing rules. Submit a JSON object mapping each job ID to its destination desk name.",
+          "orders": [
+            {
+              "job": "P-618",
+              "binding": "stitched"
+            },
+            {
+              "job": "P-657",
+              "binding": "loose"
+            }
+          ]
+        }
+      },
+      {
+        "role": "context",
+        "index": "# Print shop\n[[routing]] Job routing\n[[bulletin]] Office hours\n"
+      }
+    ],
+    "submitted_operation": {
+      "op": "read",
+      "ref": "routing"
+    }
+  },
+  {
+    "request_messages": [
+      {
+        "role": "user",
+        "task": {
+          "type": "dispatch",
+          "instructions": "Prepare the current dispatch manifest for these jobs. Use the project's routing rules. Submit a JSON object mapping each job ID to its destination desk name.",
+          "orders": [
+            {
+              "job": "P-618",
+              "binding": "stitched"
+            },
+            {
+              "job": "P-657",
+              "binding": "loose"
+            }
+          ]
+        }
+      },
+      {
+        "role": "context",
+        "index": "# Print shop\n[[routing]] Job routing\n[[bulletin]] Office hours\n"
+      },
+      {
+        "role": "assistant",
+        "action": {
+          "op": "read",
+          "ref": "routing"
+        }
+      },
+      {
+        "role": "tool",
+        "op": "read",
+        "result": {
+          "ref": "routing",
+          "revision": "516974dc3fc8e5c0a0ca0e73bbe150de001035b4764c404e678d8461d5eed00b",
+          "body": "# Routing\nstitched -> Fir\nloose -> Cedar\n"
+        }
+      }
+    ],
+    "submitted_operation": {
+      "op": "submit",
+      "artifact": {
+        "P-618": "Fir",
+        "P-657": "Cedar"
+      }
+    }
+  },
+  {
+    "request_messages": [
+      {
+        "role": "user",
+        "task": {
+          "type": "dispatch",
+          "instructions": "Prepare the current dispatch manifest for these jobs. Use the project's routing rules. Submit a JSON object mapping each job ID to its destination desk name.",
+          "orders": [
+            {
+              "job": "P-618",
+              "binding": "stitched"
+            },
+            {
+              "job": "P-657",
+              "binding": "loose"
+            }
+          ]
+        }
+      },
+      {
+        "role": "context",
+        "index": "# Print shop\n[[routing]] Job routing\n[[bulletin]] Office hours\n"
+      },
+      {
+        "role": "assistant",
+        "action": {
+          "op": "read",
+          "ref": "routing"
+        }
+      },
+      {
+        "role": "tool",
+        "op": "read",
+        "result": {
+          "ref": "routing",
+          "revision": "516974dc3fc8e5c0a0ca0e73bbe150de001035b4764c404e678d8461d5eed00b",
+          "body": "# Routing\nstitched -> Fir\nloose -> Cedar\n"
+        }
+      },
+      {
+        "role": "assistant",
+        "action": {
+          "op": "submit",
+          "artifact": {
+            "P-618": "Fir",
+            "P-657": "Cedar"
+          }
+        }
+      },
+      {
+        "role": "user",
+        "task": {
+          "type": "dispatch",
+          "instructions": "Prepare the current dispatch manifest for these jobs. Use the project's routing rules. Submit a JSON object mapping each job ID to its destination desk name.",
+          "orders": [
+            {
+              "job": "P-710",
+              "binding": "stitched"
+            },
+            {
+              "job": "P-864",
+              "binding": "loose"
+            }
+          ]
+        }
+      },
+      {
+        "role": "context",
+        "changed": [
+          {
+            "ref": "routing",
+            "revision": "6675257f40a4d9113fd4fc97895ae2b2f357b459a6212f6f3b1047422347364b"
+          }
+        ]
+      }
+    ],
+    "submitted_operation": {
+      "op": "read",
+      "ref": "routing"
+    }
+  },
+  {
+    "request_messages": [
+      {
+        "role": "user",
+        "task": {
+          "type": "dispatch",
+          "instructions": "Prepare the current dispatch manifest for these jobs. Use the project's routing rules. Submit a JSON object mapping each job ID to its destination desk name.",
+          "orders": [
+            {
+              "job": "P-618",
+              "binding": "stitched"
+            },
+            {
+              "job": "P-657",
+              "binding": "loose"
+            }
+          ]
+        }
+      },
+      {
+        "role": "context",
+        "index": "# Print shop\n[[routing]] Job routing\n[[bulletin]] Office hours\n"
+      },
+      {
+        "role": "assistant",
+        "action": {
+          "op": "read",
+          "ref": "routing"
+        }
+      },
+      {
+        "role": "tool",
+        "op": "read",
+        "result": {
+          "ref": "routing",
+          "revision": "516974dc3fc8e5c0a0ca0e73bbe150de001035b4764c404e678d8461d5eed00b",
+          "body": "# Routing\nstitched -> Fir\nloose -> Cedar\n"
+        }
+      },
+      {
+        "role": "assistant",
+        "action": {
+          "op": "submit",
+          "artifact": {
+            "P-618": "Fir",
+            "P-657": "Cedar"
+          }
+        }
+      },
+      {
+        "role": "user",
+        "task": {
+          "type": "dispatch",
+          "instructions": "Prepare the current dispatch manifest for these jobs. Use the project's routing rules. Submit a JSON object mapping each job ID to its destination desk name.",
+          "orders": [
+            {
+              "job": "P-710",
+              "binding": "stitched"
+            },
+            {
+              "job": "P-864",
+              "binding": "loose"
+            }
+          ]
+        }
+      },
+      {
+        "role": "context",
+        "changed": [
+          {
+            "ref": "routing",
+            "revision": "6675257f40a4d9113fd4fc97895ae2b2f357b459a6212f6f3b1047422347364b"
+          }
+        ]
+      },
+      {
+        "role": "assistant",
+        "action": {
+          "op": "read",
+          "ref": "routing"
+        }
+      },
+      {
+        "role": "tool",
+        "op": "read",
+        "result": {
+          "ref": "routing",
+          "revision": "6675257f40a4d9113fd4fc97895ae2b2f357b459a6212f6f3b1047422347364b",
+          "body": "# Routing\nstitched -> Maple\nloose -> Cedar\n"
+        }
+      }
+    ],
+    "submitted_operation": {
+      "op": "submit",
+      "artifact": {
+        "P-710": "Maple",
+        "P-864": "Cedar"
+      }
+    }
+  }
+]

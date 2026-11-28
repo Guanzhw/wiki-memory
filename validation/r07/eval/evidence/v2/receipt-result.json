@@ -1,0 +1,20 @@
+{
+  "task_sha256": "999b5ffd996f35559f6914427b4bb3076c2dd286b39a011ed44a4b1222240adf",
+  "same_followup_request": true,
+  "results": {
+    "original": {
+      "first_submission_would_pass": true,
+      "followup_pass": true,
+      "reason": "2/2 lots meet their requested finish.",
+      "swapped_answer_pass": false
+    },
+    "alternate": {
+      "first_submission_would_pass": false,
+      "followup_pass": true,
+      "reason": "2/2 lots meet their requested finish.",
+      "swapped_answer_pass": false
+    }
+  },
+  "paired_success": true,
+  "answers_not_interchangeable": true
+}
