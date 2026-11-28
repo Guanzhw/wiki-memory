@@ -1,8 +1,5 @@
 """Receipt alias, offline verification, and tamper tests with synthetic records."""
 import copy
-import csv
-import io
-import json
 from pathlib import Path
 import tempfile
 import unittest

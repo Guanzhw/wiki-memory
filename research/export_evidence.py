@@ -205,6 +205,7 @@ def export(round_id):
     # Import the private-ledger auditors only for local export. Portable verify has no external imports.
     import judge
     from incumbent_reference import verified_incumbent
+    from parent_reference import verified_parent
     check(re.fullmatch(r"r[0-9]+",round_id),"use a round identifier like r01")
     directory=ROOT/"results"/round_id
     frozen=load(directory/"decision.json")
@@ -212,7 +213,12 @@ def export(round_id):
     roles=frozen["conditions"]
     docs={role:judge.verified(ROOT/"runs"/(round_id+"-"+role),role) for role in ("reference","candidate")}
     if "incumbent" in roles:
-        docs["incumbent"]=verified_incumbent(ROOT/"runs"/(round_id+"-incumbent"))
+        parent=ROOT/"runs"/(round_id+"-incumbent")
+        formats=[(parent/"incumbent.json",verified_incumbent), (parent/"parent.json",verified_parent),
+                 (parent/"effective-summary.json",lambda p:judge.verified(p,"incumbent"))]
+        matches=[(path,reader) for path,reader in formats if path.is_file()]
+        check(len(matches)==1,"missing or ambiguous measured incumbent")
+        docs["incumbent"]=matches[0][1](matches[0][0])
     check(judge.decide(docs)==frozen,"decision differs from original physical evidence")
     rows=list(receipts(docs))
     data=csv_bytes(rows)
