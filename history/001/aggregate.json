@@ -1,0 +1,167 @@
+{
+  "decision": "retain_baseline",
+  "default": "baseline",
+  "model": "gpt-6-luna",
+  "reasons": [
+    "dev/primary_at_least_tied"
+  ],
+  "cost_unit": "nanodollars, frozen upper estimate applied to settled usage; not provider invoice",
+  "retrospective": true,
+  "frozen_utc": "2026-11-28T16:41:22.657072+00:00",
+  "original_decision_sha256": "dab25f572e546abcc77d5c9af20d270038ea68aa05e8f5e56770fd0f863c3504",
+  "parent": "retro/baseline-v2.1",
+  "splits": {
+    "dev": {
+      "baseline": {
+        "all": {
+          "passed": 11,
+          "graded": 13
+        },
+        "primary": {
+          "passed": 11,
+          "graded": 12
+        },
+        "costs": {
+          "solve": {
+            "upper_nanodollars": 63988375,
+            "model_requests": 63,
+            "model_stages": 13,
+            "local_adapter_stages": 0,
+            "input_tokens": 448651,
+            "output_tokens": 15814
+          },
+          "ingest": {
+            "upper_nanodollars": 199633750,
+            "model_requests": 155,
+            "model_stages": 16,
+            "local_adapter_stages": 0,
+            "input_tokens": 1379342,
+            "output_tokens": 54432
+          },
+          "total_upper_nanodollars": 263622125
+        },
+        "ledger_sha256": "f25f8064ca24bd6457b27be0d4310d8aa8e0467eb16a6b37a92b30d19b51ce15"
+      },
+      "candidate": {
+        "all": {
+          "passed": 9,
+          "graded": 13
+        },
+        "primary": {
+          "passed": 9,
+          "graded": 12
+        },
+        "costs": {
+          "solve": {
+            "upper_nanodollars": 101268000,
+            "model_requests": 84,
+            "model_stages": 13,
+            "local_adapter_stages": 0,
+            "input_tokens": 727960,
+            "output_tokens": 20546
+          },
+          "ingest": {
+            "upper_nanodollars": 54620750,
+            "model_requests": 47,
+            "model_stages": 6,
+            "local_adapter_stages": 10,
+            "input_tokens": 380094,
+            "output_tokens": 14218
+          },
+          "total_upper_nanodollars": 155888750
+        },
+        "ledger_sha256": "e1d66c6afb6ab7e55c71d5048465053bb1ef1b038db0659dd44f739c70cb9f57"
+      },
+      "checks": {
+        "primary_at_least_tied": false,
+        "maintenance_reduced_at_least_20_percent": true,
+        "total_cost_strictly_lower": true,
+        "verbatim_archive_complete": true
+      },
+      "maintenance_saved_fraction": 0.726395211230566,
+      "gains": 0,
+      "losses": 2,
+      "archive_ingests": {
+        "continuous": 7,
+        "feedback": 4,
+        "travel": 5
+      }
+    },
+    "confirmation": {
+      "baseline": {
+        "all": {
+          "passed": 6,
+          "graded": 13
+        },
+        "primary": {
+          "passed": 6,
+          "graded": 12
+        },
+        "costs": {
+          "solve": {
+            "upper_nanodollars": 66318375,
+            "model_requests": 69,
+            "model_stages": 13,
+            "local_adapter_stages": 0,
+            "input_tokens": 461851,
+            "output_tokens": 17174
+          },
+          "ingest": {
+            "upper_nanodollars": 157909000,
+            "model_requests": 126,
+            "model_stages": 15,
+            "local_adapter_stages": 0,
+            "input_tokens": 1077576,
+            "output_tokens": 46424
+          },
+          "total_upper_nanodollars": 224227375
+        },
+        "ledger_sha256": "b65d7e6fc393c4fb4a2c45018dbb2dc89f69eeac95ba10d92649768585f60c63"
+      },
+      "candidate": {
+        "all": {
+          "passed": 11,
+          "graded": 13
+        },
+        "primary": {
+          "passed": 11,
+          "graded": 12
+        },
+        "costs": {
+          "solve": {
+            "upper_nanodollars": 88594500,
+            "model_requests": 88,
+            "model_stages": 13,
+            "local_adapter_stages": 0,
+            "input_tokens": 636660,
+            "output_tokens": 18024
+          },
+          "ingest": {
+            "upper_nanodollars": 36330000,
+            "model_requests": 41,
+            "model_stages": 5,
+            "local_adapter_stages": 10,
+            "input_tokens": 257240,
+            "output_tokens": 8350
+          },
+          "total_upper_nanodollars": 124924500
+        },
+        "ledger_sha256": "321d7674c082ab1e5b69e82b60ec1d3731d167b760f5e99b08f1b69ab072005b"
+      },
+      "checks": {
+        "primary_at_least_tied": true,
+        "maintenance_reduced_at_least_20_percent": true,
+        "total_cost_strictly_lower": true,
+        "verbatim_archive_complete": true
+      },
+      "maintenance_saved_fraction": 0.7699307829192763,
+      "gains": 5,
+      "losses": 0,
+      "archive_ingests": {
+        "continuous": 6,
+        "feedback": 4,
+        "travel": 5
+      }
+    }
+  }
+}

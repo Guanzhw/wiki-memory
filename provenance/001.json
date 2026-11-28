@@ -1,0 +1,13 @@
+{
+  "retrospective": true,
+  "record_location": "wiki-auto-research/runs/001-source-wiki",
+  "decision_sha256": "dab25f572e546abcc77d5c9af20d270038ea68aa05e8f5e56770fd0f863c3504",
+  "freeze_sha256": "42350644214bd809241afd73c009cfdee83f66858e2149755959f7dbd5117683",
+  "original_candidate_files_sha256": {
+    "candidates/source_wiki/adapter.py": "d250ede2cd0966314c828dae56323fe6c82b00cbcb97f148f99577920364cde2",
+    "candidates/source_wiki/source_wiki.py": "b01fedc217f429d712057aaaef6ce32ae75e5465ef997ce96c822e76733aa48f"
+  },
+  "protocol_sha256": "cd136db3cb40c5563a6665e63e8e3339548f8286aba39d217f4586bf27e6cc7b",
+  "retention": "retain_baseline",
+  "origin": "source code copied byte-for-byte; aggregate projected from original decision.json excluding individual submissions"
+}
