@@ -60,6 +60,25 @@ class IncumbentTests(unittest.TestCase):
                 both=snapshot(uv,self.new,True)
                 both["files"][str(extension)]=ehash
                 self.assertEqual((new,new_wrapper),inc.dependency_map(both,self.new,"oid"))
+                third=self.base/inc.LUNA_PRIOR_WRAPPER
+                third.write_text("third audit")
+                sha3=inc.wave.study.digest(third)
+                with patch.object(inc,"LUNA_PRIOR_SHA",sha3):
+                    trio=copy.deepcopy(both)
+                    trio["files"][str(third)]=sha3
+                    self.assertEqual((new,new_wrapper),inc.dependency_map(trio,self.new,"oid"))
+                    for dep in (wrapper,extension):
+                        broken=copy.deepcopy(trio)
+                        del broken["files"][str(dep)]
+                        with self.assertRaisesRegex(ValueError,"requires"):
+                            inc.dependency_map(broken,self.new,"oid")
+                    trio["files"][str(third)]="bad"
+                    with self.assertRaisesRegex(ValueError,"Luna prior"):
+                        inc.dependency_map(trio,self.new,"oid")
+                    trio["files"][str(third)]=sha3
+                    third.write_text("altered third layer")
+                    with self.assertRaisesRegex(ValueError,"Luna prior"):
+                        inc.dependency_map(trio,self.new,"oid")
                 del both["files"][str(wrapper)]
                 with self.assertRaisesRegex(ValueError,"requires its original"):
                     inc.dependency_map(both,self.new,"oid")
@@ -119,6 +138,19 @@ class IncumbentTests(unittest.TestCase):
             self.assertEqual(both["prior"]["budget_extension_sha256"],
                              {"prior":None,"current":inc.BUDGET_EXTENSION_SHA})
             self.assertEqual(both["prior"]["runtime_sha256"],r["prior"]["runtime_sha256"])
+            self.assertNotIn("luna_prior_wrapper_sha256",both["prior"])
+            key3=str(inc.wave.HERE/inc.LUNA_PRIOR_WRAPPER)
+            new_cfg["files"][key3]=inc.LUNA_PRIOR_SHA
+            (self.new/"freeze.json").write_text(json.dumps(new_cfg))
+            trio=inc.build(self.old,"result/previous",self.new)
+            self.assertEqual(trio["prior"]["luna_prior_wrapper_sha256"],{"prior":None,"current":inc.LUNA_PRIOR_SHA})
+            self.assertEqual(trio["prior"]["runtime_sha256"],both["prior"]["runtime_sha256"])
+            del new_cfg["files"][key3]
+            (self.new/"freeze.json").write_text(json.dumps(new_cfg))
+            (self.old/"freeze.json").write_text(json.dumps({"files":{key3:inc.LUNA_PRIOR_SHA}}))
+            with self.assertRaisesRegex(ValueError,"previous Luna prior wrapper"):
+                inc.build(self.old,"result/previous",self.new)
+            (self.old/"freeze.json").write_text('{"files":{}}')
             del new_cfg["files"][ext]
             (self.new/"freeze.json").write_text(json.dumps(new_cfg))
             (self.old/"freeze.json").write_text(json.dumps({"files":{ext:inc.BUDGET_EXTENSION_SHA}}))

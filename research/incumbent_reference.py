@@ -16,6 +16,8 @@ BUDGET_WRAPPER = "research/cache_reconcile.py"
 BUDGET_WRAPPER_SHA = "d7486196caba09ee5d88974b8f05e72768541392b3dc6c27a86dd4486676fb7b"
 BUDGET_EXTENSION = "research/cache_r04.py"
 BUDGET_EXTENSION_SHA = "e8f89b95800fad7c129d93a8303319fc7794d33a19b370f584d68c894bc1ac1f"
+LUNA_PRIOR_WRAPPER = "research/cache_luna_prior.py"
+LUNA_PRIOR_SHA = "2eb1b01cd75d36af859fd33b0bdc08a79593b2b6f3ca90f6be6a6b5e34f1ed61"
 
 
 def git(*args):
@@ -73,6 +75,12 @@ def dependency_map(cfg, origin, commit):
             require(p.resolve() == p and h == BUDGET_EXTENSION_SHA == wave.study.digest(p),
                     "budget extension differs from its pinned version")
             continue
+        if p == wave.HERE / LUNA_PRIOR_WRAPPER:
+            require(all(str(wave.HERE / dep) in cfg["files"] for dep in (BUDGET_WRAPPER, BUDGET_EXTENSION)),
+                    "Luna prior accounting requires both earlier pinned wrappers")
+            require(p.resolve() == p and h == LUNA_PRIOR_SHA == wave.study.digest(p),
+                    "Luna prior budget wrapper differs from its pinned version")
+            continue
         if p == eval_root.parent / "freeze.json":
             require(h == cfg["eval_manifest_sha256"], "validation dependency disagrees with run seal")
             continue
@@ -114,6 +122,10 @@ def build(previous, tag, fresh):
     old_extension = old_cfg["files"].get(extension_path)
     new_extension = cfg["files"].get(extension_path)
     require(not old_extension or new_extension == old_extension, "previous budget extension missing or changed")
+    luna_path = str(wave.HERE / LUNA_PRIOR_WRAPPER)
+    old_luna = old_cfg["files"].get(luna_path)
+    new_luna = cfg["files"].get(luna_path)
+    require(not old_luna or new_luna == old_luna, "previous Luna prior wrapper missing or changed")
     require(old_code == new_code, "candidate implementation, declared dependencies, harness or arguments changed")
     root, manifest, pin = wave.validation(Path(cfg["eval_root"]), SPLIT)
     require(pin == cfg["eval_manifest_sha256"] and pin != old["evaluation_manifest_sha256"],
@@ -138,6 +150,8 @@ def build(previous, tag, fresh):
     # Older sealed documents predate this extension. Preserve their exact evidence fields.
     if new_extension:
         doc["prior"]["budget_extension_sha256"] = {"prior": old_extension, "current": new_extension}
+    if new_luna:
+        doc["prior"]["luna_prior_wrapper_sha256"] = {"prior": old_luna, "current": new_luna}
     judge.inspect(doc)
     return doc
 
