@@ -182,12 +182,12 @@ def read_csv(path):
 
 
 def capture(out):
-    """Open only sealed R01–R03 trajectories. Save public catalog deltas, never model output."""
+    """Open only sealed R01–R04 trajectories. Save public catalog deltas, never model output."""
     deltas=[]
     expected=[]
     split="confirmation"
     reference,food,hotels,city=published(split)
-    for rnd in ("r01","r02","r03"):
+    for rnd in ("r01","r02","r03","r04"):
         base=ROOT/"runs"
         decision=json.loads((ROOT/"results"/rnd/"decision.json").read_text())
         if decision["status"]!="complete":
@@ -196,6 +196,10 @@ def capture(out):
             directory=base/(rnd+"-"+arm)
             report=json.loads((directory/("incumbent.json" if arm=="incumbent" else "effective-summary.json")).read_text())
             project=report["projects"]["travel"]
+            if project["fingerprint"]!={"events":"aa7e15570d8aea995f340cc0b4a94ca28ba4e3afa4ba429cb9889d6e020bc53f",
+                                        "module":"ffde81c75f44f8fc97c7164992106349d3ae20a1ae5d70a68eecd4c25281ea0f",
+                                        "extra_sha256":[PINS["confirmation-trip"],PINS["confirmation-catalog"]]}:
+                raise ValueError("task sequence, grader or public catalog differs from audited old form")
             sealed=Path(project["origin"])/"confirmation/ledger.sqlite3"
             if hashlib.sha256(sealed.read_bytes()).hexdigest()!=project["ledger_sha256"]:
                 raise ValueError("travel ledger seal mismatch")

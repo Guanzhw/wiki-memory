@@ -15,3 +15,13 @@ r03,reference,3,2,accommodation,-
 r03,reference,4,2,accommodation,-
 r03,reference,5,2,accommodation,-
 r03,candidate,5,3,breakfast,Spooky Sky
+r04,reference,1,2,accommodation,-
+r04,reference,2,2,accommodation,-
+r04,reference,3,2,accommodation,-
+r04,reference,4,2,accommodation,-
+r04,reference,5,2,accommodation,-
+r04,candidate,1,2,accommodation,-
+r04,candidate,2,2,accommodation,-
+r04,candidate,3,2,accommodation,Large Sunny Room with Huge patio in Wburg
+r04,candidate,4,2,accommodation,Lower East Side Oasis  (private room)
+r04,candidate,5,2,accommodation,Hudson Yard - Bright Double Double  Room
