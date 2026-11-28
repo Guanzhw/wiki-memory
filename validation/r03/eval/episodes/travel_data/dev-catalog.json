@@ -1,0 +1,389 @@
+{
+  "Accommodations": [
+    {
+      "NAME": "1bd in a sunny 2 bd Ft. Greene Apt",
+      "city": "Atlanta",
+      "house_rules": "No visitors & No pets",
+      "maximum occupancy": 1,
+      "minimum nights": 1.0,
+      "price": 1056.0,
+      "review rate number": 4.0,
+      "room type": "Private room"
+    },
+    {
+      "NAME": "Bright central designer's apt - steps to train!",
+      "city": "Atlanta",
+      "house_rules": "No visitors & No smoking",
+      "maximum occupancy": 10,
+      "minimum nights": 5.0,
+      "price": 1019.0,
+      "review rate number": 5.0,
+      "room type": "Entire home/apt"
+    },
+    {
+      "NAME": "Bright, Modern, Clean, Spacious, Brooklyn Home",
+      "city": "Atlanta",
+      "house_rules": "No children under 10",
+      "maximum occupancy": 4,
+      "minimum nights": 3.0,
+      "price": 1034.0,
+      "review rate number": 5.0,
+      "room type": "Entire home/apt"
+    },
+    {
+      "NAME": "Charming Carroll Gardens 2 BR",
+      "city": "Atlanta",
+      "house_rules": "No parties",
+      "maximum occupancy": 4,
+      "minimum nights": 1.0,
+      "price": 576.0,
+      "review rate number": 2.0,
+      "room type": "Entire home/apt"
+    },
+    {
+      "NAME": "FABULOUS SUNNY BEDROOM IN HARLEM",
+      "city": "Atlanta",
+      "house_rules": "No parties",
+      "maximum occupancy": 2,
+      "minimum nights": 20.0,
+      "price": 587.0,
+      "review rate number": 3.0,
+      "room type": "Private room"
+    },
+    {
+      "NAME": "Fantastic Room in Bushwick",
+      "city": "Atlanta",
+      "house_rules": "No children under 10",
+      "maximum occupancy": 2,
+      "minimum nights": 2.0,
+      "price": 1069.0,
+      "review rate number": 3.0,
+      "room type": "Private room"
+    },
+    {
+      "NAME": "Spacious private room close St. Barnabas Hospital",
+      "city": "Atlanta",
+      "house_rules": "No smoking",
+      "maximum occupancy": 1,
+      "minimum nights": 2.0,
+      "price": 144.0,
+      "review rate number": 4.0,
+      "room type": "Private room"
+    },
+    {
+      "NAME": "Stunning ! All new near U.N. & Central Park",
+      "city": "Atlanta",
+      "house_rules": "No pets",
+      "maximum occupancy": 3,
+      "minimum nights": 30.0,
+      "price": 675.0,
+      "review rate number": 4.0,
+      "room type": "Entire home/apt"
+    },
+    {
+      "NAME": "Sunny, Friendly, Brooklyn Apartment",
+      "city": "Atlanta",
+      "house_rules": "No pets",
+      "maximum occupancy": 2,
+      "minimum nights": 1.0,
+      "price": 874.0,
+      "review rate number": 4.0,
+      "room type": "Private room"
+    },
+    {
+      "NAME": "THE WHITE HOUSE BEDROOM 1",
+      "city": "Atlanta",
+      "house_rules": "No parties & No pets",
+      "maximum occupancy": 2,
+      "minimum nights": 3.0,
+      "price": 654.0,
+      "review rate number": 5.0,
+      "room type": "Private room"
+    },
+    {
+      "NAME": "Unique 2BR Apartment",
+      "city": "Atlanta",
+      "house_rules": "No parties & No pets & No children under 10",
+      "maximum occupancy": 3,
+      "minimum nights": 2.0,
+      "price": 394.0,
+      "review rate number": 3.0,
+      "room type": "Entire home/apt"
+    }
+  ],
+  "Restaurants": [
+    {
+      "Aggregate Rating": 3.8,
+      "Average Cost": 22,
+      "City": "Atlanta",
+      "Cuisines": "Tea, Mexican, Bakery",
+      "Name": "Adda"
+    },
+    {
+      "Aggregate Rating": 0.0,
+      "Average Cost": 17,
+      "City": "Atlanta",
+      "Cuisines": "Tea, Indian, Desserts",
+      "Name": "Ahata"
+    },
+    {
+      "Aggregate Rating": 2.7,
+      "Average Cost": 83,
+      "City": "Atlanta",
+      "Cuisines": "Fast Food, Cafe, Pizza, Italian",
+      "Name": "Anand Ji de Choley Bhatoore"
+    },
+    {
+      "Aggregate Rating": 4.1,
+      "Average Cost": 99,
+      "City": "Atlanta",
+      "Cuisines": "Tea, Fast Food",
+      "Name": "Arriba - Mexican Grill & Tequileria"
+    },
+    {
+      "Aggregate Rating": 3.8,
+      "Average Cost": 27,
+      "City": "Atlanta",
+      "Cuisines": "Tea, Bakery, Seafood",
+      "Name": "Asian Bistro"
+    },
+    {
+      "Aggregate Rating": 4.5,
+      "Average Cost": 27,
+      "City": "Atlanta",
+      "Cuisines": "Desserts, Pizza, Mexican, BBQ, Fast Food",
+      "Name": "Baba Au Rhum"
+    },
+    {
+      "Aggregate Rating": 3.4,
+      "Average Cost": 78,
+      "City": "Atlanta",
+      "Cuisines": "Bakery, Indian, Mediterranean, Desserts",
+      "Name": "Barkat"
+    },
+    {
+      "Aggregate Rating": 3.5,
+      "Average Cost": 14,
+      "City": "Atlanta",
+      "Cuisines": "Cafe, Pizza",
+      "Name": "Beliram Degchiwala"
+    },
+    {
+      "Aggregate Rating": 3.6,
+      "Average Cost": 39,
+      "City": "Atlanta",
+      "Cuisines": "Desserts, American, BBQ, Pizza",
+      "Name": "Bengali Sweet House"
+    },
+    {
+      "Aggregate Rating": 3.1,
+      "Average Cost": 13,
+      "City": "Atlanta",
+      "Cuisines": "Pizza, Italian, BBQ, Fast Food, Seafood",
+      "Name": "Bimbos"
+    },
+    {
+      "Aggregate Rating": 2.8,
+      "Average Cost": 99,
+      "City": "Atlanta",
+      "Cuisines": "Seafood, BBQ, Desserts, Italian",
+      "Name": "Bunty Dhaba"
+    },
+    {
+      "Aggregate Rating": 3.2,
+      "Average Cost": 23,
+      "City": "Atlanta",
+      "Cuisines": "Bakery, Fast Food, Chinese, Indian, Seafood",
+      "Name": "Caboose X Cafe & Lounge"
+    },
+    {
+      "Aggregate Rating": 0.0,
+      "Average Cost": 82,
+      "City": "Atlanta",
+      "Cuisines": "French, BBQ, Desserts, Fast Food",
+      "Name": "Chai Thela"
+    },
+    {
+      "Aggregate Rating": 4.2,
+      "Average Cost": 34,
+      "City": "Atlanta",
+      "Cuisines": "Desserts, Pizza, BBQ, Mediterranean, Seafood",
+      "Name": "Chaina Ram Sindhi Confectioners"
+    },
+    {
+      "Aggregate Rating": 2.9,
+      "Average Cost": 48,
+      "City": "Atlanta",
+      "Cuisines": "Tea, Pizza",
+      "Name": "Chawla Snacks"
+    },
+    {
+      "Aggregate Rating": 3.8,
+      "Average Cost": 59,
+      "City": "Atlanta",
+      "Cuisines": "Pizza, American, Desserts, Seafood",
+      "Name": "Chef Style"
+    },
+    {
+      "Aggregate Rating": 2.9,
+      "Average Cost": 13,
+      "City": "Atlanta",
+      "Cuisines": "Tea, Cafe, BBQ",
+      "Name": "China Hot"
+    },
+    {
+      "Aggregate Rating": 0.0,
+      "Average Cost": 24,
+      "City": "Atlanta",
+      "Cuisines": "BBQ, Pizza, Indian, Desserts",
+      "Name": "Chocadoodledoo"
+    },
+    {
+      "Aggregate Rating": 4.2,
+      "Average Cost": 19,
+      "City": "Atlanta",
+      "Cuisines": "Cafe, Pizza, American, Seafood",
+      "Name": "Daawat-e-Kashmir"
+    },
+    {
+      "Aggregate Rating": 2.9,
+      "Average Cost": 41,
+      "City": "Atlanta",
+      "Cuisines": "Tea, Mexican, Bakery, Fast Food",
+      "Name": "Deepika Khaitan's Cakes"
+    },
+    {
+      "Aggregate Rating": 4.3,
+      "Average Cost": 90,
+      "City": "Atlanta",
+      "Cuisines": "Pizza, American, Fast Food",
+      "Name": "El Pistolero"
+    },
+    {
+      "Aggregate Rating": 3.5,
+      "Average Cost": 97,
+      "City": "Atlanta",
+      "Cuisines": "Bakery, BBQ, Italian",
+      "Name": "Hungry Minister"
+    },
+    {
+      "Aggregate Rating": 0.0,
+      "Average Cost": 69,
+      "City": "Atlanta",
+      "Cuisines": "Cafe, Mexican, Seafood",
+      "Name": "Jagram Dhaba"
+    },
+    {
+      "Aggregate Rating": 3.9,
+      "Average Cost": 24,
+      "City": "Atlanta",
+      "Cuisines": "Desserts, Tea, Pizza, French, Cafe",
+      "Name": "Nawaab"
+    },
+    {
+      "Aggregate Rating": 4.1,
+      "Average Cost": 75,
+      "City": "Atlanta",
+      "Cuisines": "Cafe, Bakery, BBQ, Fast Food, Chinese, Indian",
+      "Name": "Pizza Central"
+    },
+    {
+      "Aggregate Rating": 3.2,
+      "Average Cost": 30,
+      "City": "Atlanta",
+      "Cuisines": "Desserts, BBQ, Chinese, Mediterranean, Seafood",
+      "Name": "Punjab Restaurant"
+    },
+    {
+      "Aggregate Rating": 2.8,
+      "Average Cost": 32,
+      "City": "Atlanta",
+      "Cuisines": "Pizza, Fast Food",
+      "Name": "Radhe Shyam"
+    },
+    {
+      "Aggregate Rating": 4.1,
+      "Average Cost": 39,
+      "City": "Atlanta",
+      "Cuisines": "Tea, Cafe, Fast Food, Seafood",
+      "Name": "Saffron"
+    },
+    {
+      "Aggregate Rating": 0.0,
+      "Average Cost": 26,
+      "City": "Atlanta",
+      "Cuisines": "Bakery, Mexican, Indian, Seafood",
+      "Name": "Sahib Jhatka Chicken Shop"
+    },
+    {
+      "Aggregate Rating": 3.9,
+      "Average Cost": 95,
+      "City": "Atlanta",
+      "Cuisines": "Pizza, BBQ, Mediterranean, Italian",
+      "Name": "Sam and Scrooge"
+    },
+    {
+      "Aggregate Rating": 4.2,
+      "Average Cost": 36,
+      "City": "Atlanta",
+      "Cuisines": "Desserts, Tea, Fast Food, Chinese, Seafood",
+      "Name": "Saut愆ed Stories"
+    },
+    {
+      "Aggregate Rating": 3.7,
+      "Average Cost": 19,
+      "City": "Atlanta",
+      "Cuisines": "Pizza, American, Bakery, Cafe, Indian, Seafood",
+      "Name": "Sethi's Restaurant & Barbeque"
+    },
+    {
+      "Aggregate Rating": 0.0,
+      "Average Cost": 77,
+      "City": "Atlanta",
+      "Cuisines": "French, Pizza, Seafood",
+      "Name": "Shaivi's Kitchen"
+    },
+    {
+      "Aggregate Rating": 3.1,
+      "Average Cost": 55,
+      "City": "Atlanta",
+      "Cuisines": "Tea, Mexican, Indian, Fast Food",
+      "Name": "Shri Ram Restaurant"
+    },
+    {
+      "Aggregate Rating": 3.1,
+      "Average Cost": 35,
+      "City": "Atlanta",
+      "Cuisines": "Tea, Chinese, Cafe, Desserts",
+      "Name": "Shri Rudram"
+    },
+    {
+      "Aggregate Rating": 3.8,
+      "Average Cost": 36,
+      "City": "Atlanta",
+      "Cuisines": "Tea, Cafe, Indian, Italian",
+      "Name": "Sizzler's Ranch"
+    },
+    {
+      "Aggregate Rating": 2.9,
+      "Average Cost": 13,
+      "City": "Atlanta",
+      "Cuisines": "Desserts, Tea, American, Bakery, Indian, Seafood",
+      "Name": "Taste of Vishal"
+    },
+    {
+      "Aggregate Rating": 0.0,
+      "Average Cost": 57,
+      "City": "Atlanta",
+      "Cuisines": "Desserts, Tea, Italian, Bakery, Fast Food",
+      "Name": "The Chinese & Thai Restaurant"
+    },
+    {
+      "Aggregate Rating": 3.2,
+      "Average Cost": 45,
+      "City": "Atlanta",
+      "Cuisines": "Seafood, BBQ, Italian",
+      "Name": "The Krib"
+    }
+  ]
+}

@@ -1,0 +1,334 @@
+{
+  "Accommodations": [
+    {
+      "NAME": "1 BR in Carroll Gardens Townhouse",
+      "city": "Phoenix",
+      "house_rules": "No visitors & No smoking",
+      "maximum occupancy": 1,
+      "minimum nights": 2.0,
+      "price": 397.0,
+      "review rate number": 4.0,
+      "room type": "Private room"
+    },
+    {
+      "NAME": "1,100 sq. ft. apt. Penthouse with private deck!",
+      "city": "Phoenix",
+      "house_rules": "No visitors & No pets",
+      "maximum occupancy": 3,
+      "minimum nights": 1.0,
+      "price": 209.0,
+      "review rate number": 5.0,
+      "room type": "Entire home/apt"
+    },
+    {
+      "NAME": "6 Guests! Close to JFK-Manhattan(30 min \"A\" train)",
+      "city": "Phoenix",
+      "house_rules": "No pets & No parties",
+      "maximum occupancy": 8,
+      "minimum nights": 1.0,
+      "price": 834.0,
+      "review rate number": 5.0,
+      "room type": "Entire home/apt"
+    },
+    {
+      "NAME": "BEDSTUY BK - PAD\nSHORT/ LONG TERM STAYS\nNO EVENTS",
+      "city": "Phoenix",
+      "house_rules": "No smoking",
+      "maximum occupancy": 10,
+      "minimum nights": 1.0,
+      "price": 1188.0,
+      "review rate number": 2.0,
+      "room type": "Entire home/apt"
+    },
+    {
+      "NAME": "Bright big bedroom in Brooklyn",
+      "city": "Phoenix",
+      "house_rules": "No smoking",
+      "maximum occupancy": 2,
+      "minimum nights": 1.0,
+      "price": 894.0,
+      "review rate number": 5.0,
+      "room type": "Private room"
+    },
+    {
+      "NAME": "Bright, Williamsburg bedroom with private balcony",
+      "city": "Phoenix",
+      "house_rules": "No parties & No pets",
+      "maximum occupancy": 2,
+      "minimum nights": 2.0,
+      "price": 1021.0,
+      "review rate number": 2.0,
+      "room type": "Private room"
+    },
+    {
+      "NAME": "Brooklyn Home II",
+      "city": "Phoenix",
+      "house_rules": "No visitors & No children under 10",
+      "maximum occupancy": 2,
+      "minimum nights": 1.0,
+      "price": 631.0,
+      "review rate number": 2.0,
+      "room type": "Private room"
+    },
+    {
+      "NAME": "Cozy Room in East Harlem",
+      "city": "Phoenix",
+      "house_rules": "No visitors",
+      "maximum occupancy": 2,
+      "minimum nights": 3.0,
+      "price": 779.0,
+      "review rate number": 3.0,
+      "room type": "Private room"
+    },
+    {
+      "NAME": "Hudson Yard - Bright Double Double  Room",
+      "city": "Phoenix",
+      "house_rules": "No pets & No visitors",
+      "maximum occupancy": 2,
+      "minimum nights": 1.0,
+      "price": 880.0,
+      "review rate number": 5.0,
+      "room type": "Private room"
+    },
+    {
+      "NAME": "Large Sunny Room with Huge patio in Wburg",
+      "city": "Phoenix",
+      "house_rules": "No parties",
+      "maximum occupancy": 2,
+      "minimum nights": 2.0,
+      "price": 881.0,
+      "review rate number": 4.0,
+      "room type": "Private room"
+    },
+    {
+      "NAME": "Lower East Side Oasis  (private room)",
+      "city": "Phoenix",
+      "house_rules": "No children under 10 & No visitors",
+      "maximum occupancy": 2,
+      "minimum nights": 2.0,
+      "price": 487.0,
+      "review rate number": 2.0,
+      "room type": "Private room"
+    },
+    {
+      "NAME": "Murray Hill, The Heart of Manhattan",
+      "city": "Phoenix",
+      "house_rules": "No smoking",
+      "maximum occupancy": 1,
+      "minimum nights": 3.0,
+      "price": 361.0,
+      "review rate number": 4.0,
+      "room type": "Private room"
+    },
+    {
+      "NAME": "PRIME LOCATION CLEAN SOHO PRIVATE ROOM 2 BEDROOM",
+      "city": "Phoenix",
+      "house_rules": "No smoking",
+      "maximum occupancy": 2,
+      "minimum nights": 1.0,
+      "price": 919.0,
+      "review rate number": 4.0,
+      "room type": "Private room"
+    },
+    {
+      "NAME": "Pretty Williamsburg Loft",
+      "city": "Phoenix",
+      "house_rules": "No visitors",
+      "maximum occupancy": 6,
+      "minimum nights": 1.0,
+      "price": 1181.0,
+      "review rate number": 5.0,
+      "room type": "Entire home/apt"
+    },
+    {
+      "NAME": "TriBeCa Amazing River View Loft 3BR",
+      "city": "Phoenix",
+      "house_rules": "No parties",
+      "maximum occupancy": 11,
+      "minimum nights": 10.0,
+      "price": 1195.0,
+      "review rate number": 1.0,
+      "room type": "Entire home/apt"
+    },
+    {
+      "NAME": "Twin Cabin with a Window One",
+      "city": "Phoenix",
+      "house_rules": "No parties",
+      "maximum occupancy": 1,
+      "minimum nights": 1.0,
+      "price": 234.0,
+      "review rate number": 2.0,
+      "room type": "Private room"
+    }
+  ],
+  "Restaurants": [
+    {
+      "Aggregate Rating": 0.0,
+      "Average Cost": 21,
+      "City": "Phoenix",
+      "Cuisines": "Tea, Cafe, BBQ, Fast Food, Chinese",
+      "Name": "Amritsari Naan Hut"
+    },
+    {
+      "Aggregate Rating": 3.0,
+      "Average Cost": 24,
+      "City": "Phoenix",
+      "Cuisines": "Tea, Desserts, Italian",
+      "Name": "Cafe Amigo"
+    },
+    {
+      "Aggregate Rating": 0.0,
+      "Average Cost": 59,
+      "City": "Phoenix",
+      "Cuisines": "Italian, BBQ, Fast Food, American, Seafood",
+      "Name": "De Bone Chicken"
+    },
+    {
+      "Aggregate Rating": 3.2,
+      "Average Cost": 23,
+      "City": "Phoenix",
+      "Cuisines": "Seafood, Cafe, Fast Food",
+      "Name": "Delhi Dairy"
+    },
+    {
+      "Aggregate Rating": 2.8,
+      "Average Cost": 96,
+      "City": "Phoenix",
+      "Cuisines": "Cafe, Mexican, Fast Food, Chinese, Seafood",
+      "Name": "Domino's Pizza"
+    },
+    {
+      "Aggregate Rating": 3.6,
+      "Average Cost": 41,
+      "City": "Phoenix",
+      "Cuisines": "French, Pizza, BBQ",
+      "Name": "Doughlicious"
+    },
+    {
+      "Aggregate Rating": 2.8,
+      "Average Cost": 50,
+      "City": "Phoenix",
+      "Cuisines": "Desserts, Tea, Pizza, Italian, Mexican, Bakery",
+      "Name": "Enigma Lounge"
+    },
+    {
+      "Aggregate Rating": 2.2,
+      "Average Cost": 38,
+      "City": "Phoenix",
+      "Cuisines": "Cafe, Pizza, Fast Food, Chinese, Seafood",
+      "Name": "Jaiveer Naan & Chaap"
+    },
+    {
+      "Aggregate Rating": 3.7,
+      "Average Cost": 27,
+      "City": "Phoenix",
+      "Cuisines": "Desserts, Seafood",
+      "Name": "Jungle The Restaurant"
+    },
+    {
+      "Aggregate Rating": 2.9,
+      "Average Cost": 82,
+      "City": "Phoenix",
+      "Cuisines": "Tea, Cafe, Indian, Mediterranean",
+      "Name": "Kebab Xpress"
+    },
+    {
+      "Aggregate Rating": 3.2,
+      "Average Cost": 92,
+      "City": "Phoenix",
+      "Cuisines": "Tea, Seafood, American, Italian",
+      "Name": "Malabar Dosa Hut"
+    },
+    {
+      "Aggregate Rating": 4.2,
+      "Average Cost": 27,
+      "City": "Phoenix",
+      "Cuisines": "Desserts, Pizza, Italian, Bakery, Fast Food",
+      "Name": "Mama Loca"
+    },
+    {
+      "Aggregate Rating": 3.5,
+      "Average Cost": 76,
+      "City": "Phoenix",
+      "Cuisines": "Tea, Chinese, Desserts, Fast Food",
+      "Name": "Mocambo"
+    },
+    {
+      "Aggregate Rating": 3.2,
+      "Average Cost": 95,
+      "City": "Phoenix",
+      "Cuisines": "Mexican, Bakery, Desserts, Seafood",
+      "Name": "Moti Mahal Delux Tandoori Trail"
+    },
+    {
+      "Aggregate Rating": 3.7,
+      "Average Cost": 75,
+      "City": "Phoenix",
+      "Cuisines": "French, BBQ, Fast Food",
+      "Name": "Mughal E Azam"
+    },
+    {
+      "Aggregate Rating": 3.3,
+      "Average Cost": 67,
+      "City": "Phoenix",
+      "Cuisines": "Desserts, Bakery, Fast Food, Indian, Seafood",
+      "Name": "Mutfi"
+    },
+    {
+      "Aggregate Rating": 2.8,
+      "Average Cost": 45,
+      "City": "Phoenix",
+      "Cuisines": "Cafe, Pizza",
+      "Name": "Penguin Bakers & Shakers"
+    },
+    {
+      "Aggregate Rating": 4.4,
+      "Average Cost": 30,
+      "City": "Phoenix",
+      "Cuisines": "Tea, Chinese, Desserts, Seafood",
+      "Name": "Pizza Hut"
+    },
+    {
+      "Aggregate Rating": 0.0,
+      "Average Cost": 15,
+      "City": "Phoenix",
+      "Cuisines": "Cafe, Pizza, Indian",
+      "Name": "Rupa Bangali Dhaba"
+    },
+    {
+      "Aggregate Rating": 0.0,
+      "Average Cost": 88,
+      "City": "Phoenix",
+      "Cuisines": "Tea, Pizza, Mexican, BBQ, Seafood",
+      "Name": "Special Tea Point"
+    },
+    {
+      "Aggregate Rating": 3.4,
+      "Average Cost": 15,
+      "City": "Phoenix",
+      "Cuisines": "Tea, Pizza, Fast Food, Cafe, Indian",
+      "Name": "Spooky Sky"
+    },
+    {
+      "Aggregate Rating": 3.3,
+      "Average Cost": 25,
+      "City": "Phoenix",
+      "Cuisines": "Cafe, Chinese, Seafood, Fast Food",
+      "Name": "Subway"
+    },
+    {
+      "Aggregate Rating": 4.1,
+      "Average Cost": 13,
+      "City": "Phoenix",
+      "Cuisines": "Desserts, Indian, BBQ",
+      "Name": "Vero Gusto"
+    },
+    {
+      "Aggregate Rating": 3.7,
+      "Average Cost": 35,
+      "City": "Phoenix",
+      "Cuisines": "Tea, Cafe, Desserts, Italian",
+      "Name": "Village Restaurant"
+    }
+  ]
+}
