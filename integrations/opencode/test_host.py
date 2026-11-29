@@ -1,0 +1,174 @@
+"""Optional end-to-end test for OpenCode v2 (no credentials or inference).
+
+python3 integrations/opencode/test_host.py --binary /path/to/opencode
+"""
+
+import argparse
+import contextlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import threading
+
+HERE = Path(__file__).resolve().parent
+FIRST = 'The laboratory marker is TITANIUM-783.'
+SECOND = 'The second marker is MANGANESE-329.'
+
+
+def system_text(request):
+    return '\n'.join(m['content'] for m in request['messages'] if m['role'] == 'system')
+
+
+class FixtureHandler(BaseHTTPRequestHandler):
+    """Native provider protocol fixture. Only emits constant text and named tool calls."""
+
+    def log_message(self, *args):
+        pass
+
+    def do_POST(self):
+        assert self.path == '/v1/chat/completions'
+        data = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        self.server.requests.append(data)
+        message = data['messages'][-1]
+        tools = {t['function']['name'] for t in data.get('tools', [])}
+        calls = {
+            'fixture-write': ('wiki_ingest', {'source': FIRST}),
+            'fixture-find': ('wiki_search', {'query': 'TITANIUM-783'}),
+            'fixture-compact': ('wiki_list', {}),
+        }
+        tool = calls.get(message['content']) if message['role'] == 'user' and isinstance(message['content'], str) else None
+        if tool and tool[0] in tools:
+            if message['content'] == 'fixture-compact':
+                # While this real model step is in flight, queue an actual compaction.
+                if not self.server.paused.is_set():
+                    self.server.paused.set()
+                    assert self.server.release.wait(timeout=15), 'compaction was not queued'
+                else:
+                    tool = None
+        else:
+            tool = None
+        if tool:
+            name, args = tool
+            call = {'index': 0, 'id': 'call_fixture', 'type': 'function',
+                    'function': {'name': name, 'arguments': json.dumps(args)}}
+            delta, finish = {'role': 'assistant', 'tool_calls': [call]}, 'tool_calls'
+        else:
+            response = 'Fixture completed.'
+            if message['role'] == 'user' and '<template>' in str(message.get('content', '')):
+                # Give the real host a valid checkpoint so it actually discards its old window.
+                response = ('## Objective\n- Continue the fixture.\n\n## Requirements\n- (none)\n\n'
+                            '## Decisions\n- (none)\n\n## Work State\n### Completed\n- Search.\n'
+                            '### Active\n- List.\n### Blocked\n- (none)\n\n## Next Move\n1. Finish.\n\n'
+                            '## Relevant Files\n- (none)\n\n## Important Context\n- (none)')
+            delta, finish = {'role': 'assistant', 'content': response}, 'stop'
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/event-stream')
+        self.end_headers()
+        for part, reason in [(delta, None), ({}, finish)]:
+            event = {'id': 'fixture', 'object': 'chat.completion.chunk', 'created': 1,
+                     'model': 'fixture', 'choices': [{'index': 0, 'delta': part, 'finish_reason': reason}]}
+            self.wfile.write(b'data: ' + json.dumps(event).encode() + b'\n\n')
+        self.wfile.write(b'data: [DONE]\n\n')
+
+
+def verify(binary):
+    with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as cleanup:
+        root = Path(tmp)
+        project = root / 'project with spaces'
+        project.mkdir()
+        env = {'HOME': str(root), 'PATH': os.defpath, 'WIKI_MEMORY_PYTHON': sys.executable,
+               'WIKI_MEMORY_STORE': str(root / 'wiki'), 'OPENCODE_PASSWORD': 'offline-test',
+               'OPENCODE_DISABLE_AUTOUPDATE': 'true'}
+        for directory in ['DATA', 'CONFIG', 'CACHE', 'STATE']:
+            env['XDG_' + directory + '_HOME'] = str(root / directory.lower())
+        for name, value in [('HTTP_PROXY', 'http://127.0.0.1:1'), ('HTTPS_PROXY', 'http://127.0.0.1:1'),
+                            ('NO_PROXY', '127.0.0.1,localhost')]:
+            env[name] = env[name.lower()] = value
+        env['XDG_RUNTIME_DIR'] = str(root / 'runtime')
+        (root / 'runtime').mkdir(mode=0o700)
+        stub = ThreadingHTTPServer(('127.0.0.1', 0), FixtureHandler)
+        stub.requests = []
+        stub.paused = threading.Event()
+        stub.release = threading.Event()
+        threading.Thread(target=stub.serve_forever, daemon=True).start()
+        cleanup.callback(stub.server_close)
+        cleanup.callback(stub.shutdown)
+        cleanup.callback(stub.release.set)
+
+        endpoint = f'http://127.0.0.1:{stub.server_port}/v1'
+        provider = {'package': '@opencode/ai/providers/openai-compatible', 'name': 'Fixture',
+                    'settings': {'baseURL': endpoint, 'apiKey': 'offline-test'}, 'models': {'replay': {}}}
+        (project / 'opencode.json').write_text(json.dumps({'model': 'fixture/replay', 'providers': {'fixture': provider}}))
+        subprocess.run([sys.executable, str(HERE / 'install.py'), '--project', str(project)], check=True, capture_output=True)
+        server = subprocess.Popen([binary, 'serve', '--hostname', '127.0.0.1', '--port', '0'], cwd=project,
+                                  env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+
+        def stop():
+            server.terminate()
+            try:
+                server.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                server.kill()
+                server.wait()
+            server.stdout.close()
+
+        cleanup.callback(stop)
+        line = server.stdout.readline()
+        assert line.startswith('server listening on http://127.0.0.1:'), 'server did not bind loopback'
+        cli = [binary, '--server', line.split()[-1]]
+
+        def invoke(*args):
+            return subprocess.run([*cli, *args], cwd=project, env=env, capture_output=True,
+                                  text=True, timeout=20, check=True).stdout
+
+        run = ['run', '--auto', '--title', 'Fixture', '--format', 'json', '--model', 'fixture/replay']
+
+        def session(output):
+            rows = [json.loads(line) for line in output.splitlines() if line.startswith('{')]
+            assert rows and rows[-1]['type'] == 'step_finish', rows
+            return rows[0]['sessionID']
+
+        writer = session(invoke(*run, 'fixture-write'))
+        offset = len(stub.requests)
+        reader = session(invoke(*run, 'fixture-find'))
+        assert writer != reader
+        assert FIRST in system_text(stub.requests[offset]), 'first dispatch of second session omitted stored source'
+        assert any(FIRST in m['content'] for q in stub.requests[offset:] for m in q['messages'] if m['role'] == 'tool')
+        print('PASS real tool write, new-session index and literal search')
+
+        active = subprocess.Popen([*cli, *run, '--session', reader, 'fixture-compact'], cwd=project,
+                                  env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            assert stub.paused.wait(timeout=15), 'fixture did not reach primary dispatch'
+            assert SECOND not in system_text(stub.requests[-1])
+            update = json.dumps({'op': 'ingest', 'source': SECOND}) + '\n'
+            receipt = subprocess.run([sys.executable, str(HERE.parent / 'bridge.py'), '--project-dir', str(project)],
+                                     env=env, input=update, text=True, capture_output=True, check=True)
+            assert json.loads(receipt.stdout)['ok']
+            invoke('api', 'session.compact', '--param', 'sessionID=' + reader, '--data', '{}')
+            offset = len(stub.requests)
+            stub.release.set()
+            out, _ = active.communicate(timeout=20)
+            assert active.returncode == 0 and session(out) == reader
+        finally:
+            stub.release.set()
+            if active.poll() is None:
+                active.kill()
+            active.communicate()
+        invoke('api', 'experimental.session.wait', '--param', 'sessionID=' + reader)
+        after = stub.requests[offset:]
+        assert any('<template>' in str(q['messages'][-1].get('content', '')) for q in after), 'compaction request missing'
+        restored = after[-1]
+        assert '<conversation-checkpoint>' in str(restored['messages'][1]['content']), 'checkpoint was not restored'
+        assert SECOND in system_text(restored), 'same-turn post-compaction refresh missing'
+        print('PASS concurrent observation becomes visible after compaction, in the same turn')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--binary', required=True, type=Path)
+    verify(parser.parse_args().binary.resolve())

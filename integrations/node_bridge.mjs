@@ -4,12 +4,13 @@ import { fileURLToPath } from "node:url";
 const bridge = fileURLToPath(new URL("./bridge.py", import.meta.url));
 
 // One JSONL request per process. Python owns durable state and resolves the project.
-export async function requestMemory(cwd, operation, signal, python = process.env.WIKI_MEMORY_PYTHON) {
-  const command = python || (process.platform === "win32" ? "python" : "python3");
+export async function requestMemory(cwd, operation, signal, python) {
+  const configured = process.env.WIKI_MEMORY_PYTHON || python;
+  const command = configured || (process.platform === "win32" ? "python" : "python3");
   try {
     return await invoke(command, [], cwd, operation, signal);
   } catch (error) {
-    if (python || process.platform !== "win32" || error.code !== "ENOENT") throw error;
+    if (configured || process.platform !== "win32" || error.code !== "ENOENT") throw error;
     return invoke("py", ["-3"], cwd, operation, signal);
   }
 }

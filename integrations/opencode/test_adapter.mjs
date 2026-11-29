@@ -1,0 +1,90 @@
+import assert from "node:assert/strict";
+import { mkdtemp, mkdir, rm, stat } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import test from "node:test";
+import { createPlugin } from "./adapter.mjs";
+
+const python = process.env.WIKI_MEMORY_PYTHON || (process.platform === "win32" ? "python" : "python3");
+
+// The SDK contracts below isolate the precise view boundary. test_host.py additionally
+// exercises the real 2.x server with a loopback protocol fixture.
+async function host(version, directory) {
+  const id = `test-${version}`;
+  const tools = {};
+  let index, execute, compact;
+  if (version === 2) {
+    const hooks = {};
+    await createPlugin(python).setup({
+      session: {
+        get: async () => ({ location: { directory } }),
+        hook: async (name, fn) => { hooks[name] = fn; },
+      },
+      event: { subscribe: async function* () {} },
+      tool: { transform: async fn => fn({ add: tool => { tools[tool.name] = tool; } }) },
+    });
+    const event = { sessionID: id, messages: [{ role: "user", id: "m", content: [{ type: "text", text: "Which marker?" }] }], system: [] };
+    index = async () => {
+      await hooks.context(event);
+      assert.equal(event.system.length, 1);
+      return event.system[0].text;
+    };
+    execute = async (name, args) => (await tools[name].execute(args, { sessionID: id })).content;
+    compact = () => hooks.compaction({ sessionID: id });
+  } else {
+    const tool = Object.assign(spec => spec, { schema: { string: () => ({}) } });
+    const hooks = await createPlugin(python, async () => tool).server({ directory });
+    const message = { info: { sessionID: id, id: "m", role: "user" }, parts: [{ type: "text", text: "Which marker?" }] };
+    index = async () => {
+      await hooks["experimental.chat.messages.transform"]({}, { messages: [message] });
+      assert.equal(message.parts.length, 2);
+      return message.parts[0].text;
+    };
+    execute = (name, args) => hooks.tool[name].execute(args, { directory, sessionID: id });
+    compact = () => hooks["experimental.session.compacting"]({ sessionID: id }, { context: [] });
+  }
+  return { index, execute, compact };
+}
+
+test("OpenCode installers and per-turn snapshots", async t => {
+  const root = await mkdtemp(join(tmpdir(), "wiki memory opencode "));
+  const old = process.env.WIKI_MEMORY_STORE;
+  const oldProject = process.env.WIKI_MEMORY_PROJECT;
+  process.env.WIKI_MEMORY_STORE = join(root, "store");
+  delete process.env.WIKI_MEMORY_PROJECT;
+  t.after(async () => {
+    if (old === undefined) delete process.env.WIKI_MEMORY_STORE;
+    else process.env.WIKI_MEMORY_STORE = old;
+    if (oldProject !== undefined) process.env.WIKI_MEMORY_PROJECT = oldProject;
+    await rm(root, { recursive: true, force: true });
+  });
+  const installer = fileURLToPath(new URL("./install.py", import.meta.url));
+  function install() {
+    const proc = spawnSync(python, [installer, "--project", root], { encoding: "utf8" });
+    assert.equal(proc.status, 0, proc.stderr);
+    return proc.stdout.trim();
+  }
+  const first = await stat(install(), { bigint: true });
+  const second = await stat(install(), { bigint: true });
+  assert.equal(first.mtimeNs, second.mtimeNs);
+  for (const version of [1, 2]) {
+    const directory = join(root, `host-${version}`);
+    await mkdir(directory);
+    const git = spawnSync("git", ["init", "--quiet", directory], { encoding: "utf8" });
+    assert.equal(git.status, 0, git.stderr);
+    const api = await host(version, directory);
+    const note = "The synthetic marker is ORCHID-42.";
+    assert.ok(!(await api.index()).includes(note));
+    const stored = JSON.parse(await api.execute("wiki_ingest", { source: note }));
+    assert.ok(!(await api.index()).includes(note));
+    assert.deepEqual(JSON.parse(await api.execute("wiki_search", { query: "ORCHID-42" })), []);
+    await api.compact();
+    assert.ok((await api.index()).includes(note));
+    assert.ok((await api.execute("wiki_read", { ref: stored.source_path })).includes(note));
+    assert.ok(JSON.parse(await api.execute("wiki_list", {})).includes(stored.source_path));
+    const view = JSON.parse(await api.execute("wiki_prepare", { prompt: "Which orchid?" }));
+    assert.equal(view.index_sha256.length, 64);
+  }
+});
