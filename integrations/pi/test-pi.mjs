@@ -1,0 +1,111 @@
+// Exercise the installed package with the real Pi CLI, ExtensionRunner and message converter.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, mkdir, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+if (!process.argv[2]) throw new Error("Usage: node test-pi.mjs <directory containing a Pi SDK installation>");
+const sdkFile = path.resolve(process.argv[2], "node_modules", "@earendil-works", "pi-coding-agent", "dist", "index.js");
+const cli = path.join(path.dirname(sdkFile), "bundle", "cli.js");
+const extensionDir = fileURLToPath(new URL(".", import.meta.url));
+const temp = await mkdtemp(path.join(tmpdir(), "wiki-pi "));
+try {
+  const agentDir = path.join(temp, "pi settings");
+  process.env.PI_CODING_AGENT_DIR = agentDir;
+  process.env.WIKI_MEMORY_STORE = path.join(temp, "memory");
+  delete process.env.WIKI_MEMORY_PROJECT;
+  process.env.PI_OFFLINE = "1";
+  const projects = [path.join(temp, "project A"), path.join(temp, "project B")];
+  for (const project of projects) {
+    await mkdir(project);
+    execFileSync("git", ["init", "-q", project]);
+  }
+  const { DefaultResourceLoader, ExtensionRunner, SessionManager, SettingsManager, convertToLlm, wrapRegisteredTools } =
+    await import(pathToFileURL(sdkFile));
+  function install(cwd, configDir, flags = []) {
+    execFileSync(process.execPath, [cli, "install", ...flags, extensionDir], {
+      cwd,
+      env: { PATH: process.env.PATH, HOME: temp, PI_CODING_AGENT_DIR: configDir, PI_OFFLINE: "1" },
+    });
+  }
+  install(projects[0], agentDir);
+
+  async function open(project, prompt) {
+    const loader = new DefaultResourceLoader({ cwd: project, agentDir });
+    await loader.reload();
+    const { extensions, runtime, errors } = loader.getExtensions();
+    assert.deepEqual(errors, []);
+    const session = SessionManager.inMemory(project);
+    const runner = new ExtensionRunner(extensions, runtime, project, session, undefined);
+    const errorsSeen = [];
+    runner.onError(error => errorsSeen.push(error));
+    await runner.emit({ type: "session_start", reason: "startup" });
+    await runner.emitBeforeAgentStart({ messageType: "user", prompt }, { cwd: project });
+    session.appendMessage({ role: "user", content: prompt, timestamp: Date.now() });
+    const tools = wrapRegisteredTools(runner.getAllRegisteredTools(), runner);
+    const names = tools.map(tool => tool.name).filter(name => name.startsWith("wiki_")).sort();
+    assert.deepEqual(names, ["wiki_ingest", "wiki_list", "wiki_prepare", "wiki_read", "wiki_search"]);
+    return {
+      runner, session,
+      async tool(name, args = {}) {
+        const result = await tools.find(tool => tool.name === name).execute("test-call", args);
+        return result.content[0].text;
+      },
+      async view() {
+        const messages = await runner.emitContext(session.buildSessionContext().messages);
+        assert.deepEqual(errorsSeen, []);
+        const copies = messages.filter(m => m.role === "custom" && m.customType === "wiki-memory-index");
+        assert.equal(copies.length, 1);
+        assert.equal((await runner.emitContext(messages)).filter(m => m.customType === "wiki-memory-index").length, 1);
+        assert.equal(session.getEntries().some(e => e.message?.customType === "wiki-memory-index"), false);
+        const sent = convertToLlm(messages).find(m =>
+          m.role === "user" && Array.isArray(m.content) && m.content.some(b => b.text === copies[0].content));
+        assert.ok(sent, "Pi includes the index in the actual model message representation");
+        assert.ok(!copies[0].content.includes(process.env.WIKI_MEMORY_STORE));
+        return copies[0].content;
+      },
+    };
+  }
+
+  const question = "Which markers are recorded?";
+  const author = await open(projects[0], question);
+  const source = "The original 标记 is marble-8317.";
+  const receipt = JSON.parse(await author.tool("wiki_ingest", { source }));
+  const reader = await open(projects[0], question);
+  assert.notEqual(author.session.getSessionId(), reader.session.getSessionId());
+  assert.match(await reader.view(), /marble-8317/);
+  assert.equal(await reader.tool("wiki_read", { ref: receipt.source_path }), source);
+  assert.ok(JSON.parse(await reader.tool("wiki_list")).includes(receipt.source_path));
+  assert.match(await reader.tool("wiki_search", { query: "标记" }), /marble-8317/);
+
+  await author.tool("wiki_ingest", { source: "The secondary marker is coral-9428." });
+  assert.doesNotMatch(await reader.view(), /coral-9428/);
+  const id = reader.session.appendCompaction("Synthetic summary", null, 1500);
+  await reader.runner.emit({ type: "session_compact", compactionEntry: reader.session.getEntry(id),
+    reason: "manual", fromExtension: false, willRetry: false });
+  assert.match(await reader.view(), /coral-9428/);
+
+  await author.tool("wiki_ingest", { source: "The final marker is cobalt-5307." });
+  assert.match(await reader.tool("wiki_prepare", { prompt: question }), /cobalt-5307/);
+  assert.match(await reader.view(), /cobalt-5307/);
+  const isolated = await open(projects[1], question);
+  assert.doesNotMatch(await isolated.view(), /marble-8317|coral-9428|cobalt-5307/);
+  assert.deepEqual(JSON.parse(await isolated.tool("wiki_search", { query: "标记" })), []);
+  const localConfig = path.join(temp, "pi local install");
+  install(projects[1], localConfig, ["--local"]);
+  const localSettings = JSON.parse(await readFile(path.join(projects[1], ".pi", "settings.json"), "utf8"));
+  assert.equal(localSettings.packages.length, 1);
+  for (const [project, trusted] of [[projects[1], true], [projects[1], false], [projects[0], true]]) {
+    const settingsManager = SettingsManager.create(project, localConfig, { projectTrusted: trusted });
+    const loader = new DefaultResourceLoader({ cwd: project, agentDir: localConfig, settingsManager });
+    await loader.reload();
+    const { extensions, errors } = loader.getExtensions();
+    assert.deepEqual(errors, []);
+    assert.equal(extensions.some(ext => ext.tools.has("wiki_read")), project === projects[1] && trusted);
+  }
+  console.log("Personal and project Pi CLI installs, SDK load, five tools, cross-session recall, ephemeral index, compaction refresh and project isolation passed.");
+} finally {
+  await rm(temp, { recursive: true, force: true });
+}
