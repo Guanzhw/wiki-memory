@@ -1,0 +1,2 @@
+# The plugin verifies its frozen candidate modules byte-for-byte on every OS.
+candidates/**/*.py text eol=lf

@@ -33,6 +33,33 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def _save_bytes(path, data):
+    if path.is_file() and path.read_bytes() == data:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    staged = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
+    try:
+        with staged:
+            staged.write(data)
+        # Windows requires the temporary handle to be closed before replacement.
+        os.replace(staged.name, path)
+    finally:
+        Path(staged.name).unlink(missing_ok=True)
+
+
+def _archive_directory(directory):
+    # Digest-based filenames can exceed MAX_PATH even in a short user profile.
+    # Extended paths apply only to native filesystem I/O; references stay logical.
+    if isinstance(directory, PureWindowsPath):
+        name = str(directory)
+        if name.startswith(("\\\\?\\", "\\\\.\\")):
+            return directory
+        if name.startswith("\\\\"):
+            return type(directory)("\\\\?\\UNC\\" + name[2:])
+        return type(directory)("\\\\?\\" + name)
+    return directory
+
+
 def load_frozen(relative, pin, **dependencies):
     # Resolve the candidate's top-level imports privately, without changing host modules.
     path = CANDIDATES / relative
@@ -54,6 +81,8 @@ def load_frozen(relative, pin, **dependencies):
 
 
 _archive = load_frozen("source_wiki/source_wiki.py", ARCHIVE_SHA)
+# Keep the frozen archive format and plug in the host's atomic file writer.
+_archive.save = _save_bytes
 _evidence = load_frozen("evidence_wiki/evidence.py", RENDER_SHA, source_wiki=_archive)
 
 
@@ -125,10 +154,11 @@ class WikiMemory:
         self._first = first_engine() if engine == "r07" else None
         if engine != "r01":
             root = root / "engines" / engine
-        self.root = root / project_dir
+        project_directory = root / project_dir
+        self.db = project_directory / "sessions.sqlite3"
+        self.root = _archive_directory(project_directory)
         self.generations = self.root / "generations"
         self.generations.mkdir(parents=True, exist_ok=True)
-        self.db = self.root / "sessions.sqlite3"
         with self.connection() as db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("CREATE TABLE IF NOT EXISTS project (id INTEGER PRIMARY KEY, head TEXT NOT NULL)")

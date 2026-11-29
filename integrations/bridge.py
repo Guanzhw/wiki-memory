@@ -1,0 +1,85 @@
+"""Run the same project memory engine from a local agent host or an MCP client."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import sqlite3
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from plugin.wiki_memory import WikiMemory, dispatch
+
+
+def store_path():
+    override = os.environ.get("WIKI_MEMORY_STORE")
+    if override:
+        return Path(override).expanduser().resolve()
+    if sys.platform == "win32":
+        base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support"
+    else:
+        base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
+    return base / "wiki-memory"
+
+
+def project_key(project_dir):
+    explicit = os.environ.get("WIKI_MEMORY_PROJECT")
+    if explicit:
+        return explicit
+    directory = Path(project_dir).expanduser().resolve(strict=True)
+    if not directory.is_dir():
+        raise ValueError("The host project must be a directory")
+    # Git worktrees refer back to a shared repository. Two unrelated clones stay separate.
+    for root in (directory, *directory.parents):
+        marker = root / ".git"
+        if marker.is_dir():
+            return os.path.normcase(str(marker.resolve()))
+        if marker.is_file():
+            pointer = os.fsdecode(marker.read_bytes()).strip()
+            if pointer.startswith("gitdir: "):
+                gitdir = (root / pointer[len("gitdir: "):]).resolve()
+                common = gitdir / "commondir"
+                if common.is_file():
+                    gitdir = (gitdir / os.fsdecode(common.read_bytes()).strip()).resolve()
+                return os.path.normcase(str(gitdir))
+    return os.path.normcase(str(directory))
+
+
+def run_request(project_dir, request):
+    if not isinstance(request, dict):
+        raise ValueError("Expected a JSON object")
+    op = request.get("op")
+    string_arg = {"read": "ref", "search": "query", "prepare": "prompt"}.get(op)
+    if string_arg and not isinstance(request.get(string_arg), str):
+        raise ValueError(f"Expected text for {string_arg}")
+    if "public_inputs" in request and not isinstance(request["public_inputs"], dict):
+        raise ValueError("Expected an object for public_inputs")
+    memory = WikiMemory(store_path(), project_key(project_dir))
+    return dispatch(memory, request)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("transport", nargs="?", choices=("jsonl", "mcp"), default="jsonl")
+    parser.add_argument("--project-dir", type=Path, default=Path.cwd())
+    args = parser.parse_args()
+    if args.transport == "mcp":
+        from integrations.mcp_server import serve
+        serve(args.project_dir)
+        return
+    for line in sys.stdin.buffer:
+        try:
+            result = run_request(args.project_dir, json.loads(line.decode("utf-8")))
+            response = {"ok": True, "result": result}
+        except OSError as exc:
+            response = {"ok": False, "error": exc.strerror or type(exc).__name__}
+        except (KeyError, ValueError, TypeError, sqlite3.Error) as exc:
+            response = {"ok": False, "error": str(exc)}
+        sys.stdout.buffer.write((json.dumps(response, ensure_ascii=False) + "\n").encode("utf-8"))
+        sys.stdout.buffer.flush()
+
+
+if __name__ == "__main__":
+    main()
