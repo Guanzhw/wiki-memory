@@ -33,11 +33,14 @@ Pi 提供当前目录和会话 ID，Python 桥接确定项目。每次新任务�
 
 ## 离线宿主回归
 
-在仓库根目录运行下列命令。第一行安装固定版本的测试宿主，第二行在临时目录测试真实的 Pi CLI 和 SDK。
+在仓库根目录运行下列命令。第一行安装固定版本的测试宿主，后两行分别运行 SDK 和真实 CLI 会话回归，都使用临时目录。
 
 ```bash
 npm install --prefix /tmp/wiki-pi-sdk @earendil-works/pi-coding-agent@1.7.0
 node integrations/pi/test-pi.mjs /tmp/wiki-pi-sdk
+python3 -B integrations/pi/test_cli.py --binary /tmp/wiki-pi-sdk/node_modules/.bin/pi
 ```
 
 回归覆盖个人安装、受信项目的本地安装、注册的五种工具、独立会话之间的读写、实际传给模型的消息转换、独立仓库隔离、压缩后索引刷新。测试由 SDK 写入合成压缩摘要并触发真实的压缩完成事件，使用临时记忆库，全程无模型推理。
+
+第三条命令先启动两个独立的 Pi CLI 进程。第一个会话按本地协议应答调用 `wiki_ingest` 写入随机生成的事实。第二个会话的问题不含该事实。测试在它的首次出站请求中核对索引正文和链接，再要求 Pi 通过 `wiki_read` 打开原件，并逐字比对工具事件与后续请求里的原文。随后启动 RPC 模式的 Pi CLI，在同一会话中触发真实 `compact`，核对返回的摘要和压缩后下一条用户消息携带的最新项目索引。终端会打印写读两次会话的 ID、回环请求数、写入回执摘要，以及压缩检查结果。

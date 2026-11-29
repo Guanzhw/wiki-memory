@@ -46,3 +46,5 @@ python3 "$HOME/wiki-memory/integrations/codex/install.py" --project "$PWD" --rem
 ```bash
 python3 -B -m unittest discover -s integrations/codex -p 'test_*.py' -v
 ```
+
+真实宿主测试覆盖两条工具路径。它先通过 app-server 的 `mcpServer/tool/call` 核对固定快照和压缩。随后用两个独立线程运行普通 agent 回合：本机 Responses 应答发出 `function_call`，Codex 调度 `wiki_ingest` 或 `wiki_read`，并把带相同 `call_id` 的工具结果发回。读线程在第一次出站、尚无任何工具结果时，开发者上下文已包含写线程保存的随机标记。

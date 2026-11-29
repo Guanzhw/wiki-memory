@@ -12,6 +12,7 @@ import tempfile
 import threading
 import tomllib
 import unittest
+from uuid import uuid4
 
 HERE = Path(__file__).resolve().parent
 INSTALL = [sys.executable, '-B', str(HERE / 'install.py'), '--project']
@@ -42,9 +43,20 @@ class AppServer:
                     raise AssertionError(event['error'])
                 return event['result']
 
-    def wait_for_turn(self):
+    def wait_for_turn(self, expected_tool=None):
         while True:
             event = self.events.get(timeout=15)
+            if 'id' in event and 'method' in event:
+                p = event.get('params', {})
+                if event['method'] != 'mcpServer/elicitation/request' or expected_tool is None:
+                    raise AssertionError(event['method'])
+                thread, name, args = expected_tool
+                matches = (p['threadId'] == thread and p['serverName'] == 'wiki_memory'
+                           and p['_meta']['codex_approval_kind'] == 'mcp_tool_call'
+                           and p['_meta']['tool_params'] == args and f'"{name}"' in p['message'])
+                if not matches:
+                    raise AssertionError('Unexpected tool approval in the fixture')
+                self.send({'id': event['id'], 'result': {'action': 'accept', 'content': {}}})
             if event.get('method') == 'turn/completed':
                 if event['params']['turn']['status'] != 'completed':
                     raise AssertionError(event['params']['turn'])
@@ -58,9 +70,9 @@ class AppServer:
         text = result['content'][0]['text']
         return text if name == 'wiki_read' else json.loads(text)
 
-    def turn(self, thread):
-        self.request('turn/start', {'threadId': thread, 'input': [{'type': 'text', 'text': 'Continue.'}]})
-        self.wait_for_turn()
+    def turn(self, thread, prompt='Continue.', expected_tool=None):
+        self.request('turn/start', {'threadId': thread, 'input': [{'type': 'text', 'text': prompt}]})
+        self.wait_for_turn(expected_tool)
 
 
 def reply_server():
@@ -79,9 +91,15 @@ def reply_server():
                             for part in msg['content'] if part.get('text', '').startswith('Project memory (wiki-memory)')])
             msg = {'id': 'msg_local', 'type': 'message', 'role': 'assistant', 'status': 'completed',
                    'content': [{'type': 'output_text', 'text': 'Local fixture response.'}]}
+            if self.server.trace_turn:
+                self.server.turn_requests.append(request)
+            if self.server.next_call is not None:
+                msg = self.server.next_call
+                self.server.next_call = None
+            added = {**msg, 'content': []} if msg['type'] == 'message' else {**msg, 'arguments': ''}
             events = [
                 {'type': 'response.created', 'response': {'id': 'resp_local', 'status': 'in_progress', 'output': []}},
-                {'type': 'response.output_item.added', 'output_index': 0, 'item': {**msg, 'content': []}},
+                {'type': 'response.output_item.added', 'output_index': 0, 'item': added},
                 {'type': 'response.output_item.done', 'output_index': 0, 'item': msg},
                 {'type': 'response.completed', 'response': {'id': 'resp_local', 'status': 'completed', 'output': [msg]}},
             ]
@@ -92,7 +110,30 @@ def reply_server():
             self.end_headers()
             self.wfile.write(body)
 
-    return ThreadingHTTPServer(('127.0.0.1', 0), Handler), prompts
+    server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    server.trace_turn = False
+    server.turn_requests = []
+    server.next_call = None
+    return server, prompts
+
+
+def provider_tool_turn(app, server, thread, tool, arguments):
+    # Only the ordinary turn is driven via app-server. The provider supplies a tool
+    # call, and Codex must invoke MCP and send its correlated output back to us.
+    call_id = 'call_' + uuid4().hex
+    server.turn_requests.clear()
+    server.trace_turn = True
+    server.next_call = {'id': 'fc_' + uuid4().hex, 'type': 'function_call',
+                        'namespace': 'mcp__wiki_memory', 'name': tool, 'call_id': call_id,
+                        'arguments': json.dumps(arguments), 'status': 'completed'}
+    app.turn(thread, 'Run the memory integration check.', (thread, tool, arguments))
+    server.trace_turn = False
+    initial, followup = server.turn_requests
+    advertised = next(item for item in initial['tools'] if item.get('name') == 'mcp__wiki_memory')
+    assert tool in [item['name'] for item in advertised['tools']]
+    output, = [item['output'] for item in followup['input']
+               if item.get('type') == 'function_call_output' and item.get('call_id') == call_id]
+    return output if isinstance(output, str) else output[-1]['text']
 
 
 class CodexIntegration(unittest.TestCase):
@@ -169,6 +210,22 @@ class CodexIntegration(unittest.TestCase):
             app.turn(reader)
             self.assertIn(new, prompts[-1][-1])
             self.assertTrue(app.tool(reader, 'wiki_search', query='B711', session=session))
+
+            marker = 'Turn-level marker: ' + uuid4().hex
+            write_thread = app.request('thread/start', {'cwd': str(project)})['thread']['id']
+            written = provider_tool_turn(app, http, write_thread, 'wiki_ingest', {'source': marker})
+            self.assertNotIn(marker, json.dumps(http.turn_requests[0]['input']))
+            receipt = json.loads(written)
+            self.assertTrue(receipt['created'])
+
+            read_thread = app.request('thread/start', {'cwd': str(project)})['thread']['id']
+            self.assertNotEqual(write_thread, read_thread)
+            read = provider_tool_turn(app, http, read_thread, 'wiki_read', {'ref': receipt['source_path']})
+            opening = http.turn_requests[0]['input']
+            self.assertTrue(any(marker in part.get('text', '') for item in opening
+                                if item.get('role') == 'developer' for part in item['content']))
+            self.assertFalse(any(item.get('type') == 'function_call_output' for item in opening))
+            self.assertEqual(read, marker)
 
 
 if __name__ == '__main__':
