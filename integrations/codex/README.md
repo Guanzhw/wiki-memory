@@ -1,0 +1,48 @@
+# Codex CLI 接入 wiki-memory
+
+在要使用记忆的项目里安装一次。安装器把本地 MCP 服务和 `SessionStart` 钩子添加到该项目的 `.codex/config.toml`。Codex 在新会话、恢复和上下文压缩后自动注入项目索引，agent 可通过五个 MCP 工具查阅和写入。记忆内容和索引由 R07 引擎生成。
+
+## 安装
+
+需要 Git、Python 3.11 或更高版本，以及支持项目 MCP、`/hooks` 和 `SessionStart` 的 Codex CLI。已用 Codex CLI `0.159.0-alpha.3` 和 Python 3.12 在 Linux 验证。Windows 可在 WSL 内运行以下命令。
+
+```bash
+# 在准备使用记忆的项目根目录执行。插件源码单独保存一次。
+git clone https://github.com/Guanzhw/wiki-memory.git "$HOME/wiki-memory"
+python3 "$HOME/wiki-memory/integrations/codex/install.py" --project "$PWD"
+codex
+```
+
+原生 Windows PowerShell 的对应命令如下，需要已安装 Python 3.11+ 和 Codex。Windows 原生进程和钩子尚未做实机验证。
+
+```powershell
+git clone -c core.autocrlf=false https://github.com/Guanzhw/wiki-memory.git "$HOME\wiki-memory"
+py -3 "$HOME\wiki-memory\integrations\codex\install.py" --project "$PWD"
+codex
+```
+
+在 Codex 里信任目标项目。第一次安装时打开 `/hooks`，找到 **Reading project memory**，核对命令后信任该钩子，然后开一个新会话。Codex 按钩子定义的哈希记录信任。另一个项目可以复用同一份源码，在其目录再次执行安装器。安装器保存 Python 和源码的绝对路径，移动源码或更换解释器后重新运行即可。安装命令可重复执行。 [Codex 钩子文档](https://developers.openai.com/codex/hooks/) · [Codex MCP 文档](https://developers.openai.com/codex/mcp/)
+
+## 验证
+
+从目标项目运行 `codex mcp get wiki_memory --json`，应看到已启用的 `stdio` 服务。打开新会话，让 agent “用 `wiki_ingest` 记住这条项目决定：预发布端口为 8317”。再启动独立会话，询问预发布端口并要求通过 `wiki_search`、`wiki_read` 核对先前记录。可用 `/compact` 验证压缩后的会话也能获得最新索引。
+
+| MCP 工具 | 用途 |
+|---|---|
+| `wiki_ingest` | 把明确选定的一条观察作为完整来源归档 |
+| `wiki_prepare` | 根据具体任务刷新或创建阅读视图 |
+| `wiki_list`、`wiki_search`、`wiki_read` | 列出、查找及打开归档来源或阅读页 |
+
+首次注入时 Codex 尚未提供任务文本，钩子使用空查询生成项目索引，同时传入 `codex:<session_id>` 作为该会话的快照键。将此键传给查询工具可阅读当时注入的视图；省略它可查询当前已归档的资料。收到 `compact` 事件后，钩子在同一键上刷新视图。钩子和 MCP 服务使用同一个项目绑定，也支持宿主设置的 `WIKI_MEMORY_STORE` 与 `WIKI_MEMORY_PROJECT`。由 agent 调用 `wiki_ingest` 选择要留存的内容。
+
+## 移除与测试
+
+```bash
+python3 "$HOME/wiki-memory/integrations/codex/install.py" --project "$PWD" --remove
+```
+
+此命令只移除安装器写入的配置块，项目记忆可供其他宿主继续使用。在 wiki-memory 仓库下执行以下命令可以离线复核。宿主测试会创建临时 Codex 配置，使用本地回环服务返回固定文本，并检查 Codex 实际发送的开发者上下文。它覆盖跨线程写入和读回、原始证据读取、手动压缩后的索引刷新，以及外部配置的保留。
+
+```bash
+python3 -B -m unittest discover -s integrations/codex -p 'test_*.py' -v
+```

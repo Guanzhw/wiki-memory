@@ -1,0 +1,175 @@
+"""Exercise the installer and real Codex app-server with a loopback reply fixture."""
+from contextlib import ExitStack
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import queue
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import tomllib
+import unittest
+
+HERE = Path(__file__).resolve().parent
+INSTALL = [sys.executable, '-B', str(HERE / 'install.py'), '--project']
+
+
+class AppServer:
+    def __init__(self, process):
+        self.process = process
+        self.events = queue.Queue()
+        self.seq = 0
+        threading.Thread(target=self._read, daemon=True).start()
+
+    def _read(self):
+        for line in self.process.stdout:
+            self.events.put(json.loads(line))
+
+    def send(self, message):
+        self.process.stdin.write(json.dumps(message) + '\n')
+        self.process.stdin.flush()
+
+    def request(self, method, params):
+        self.seq += 1
+        self.send({'id': self.seq, 'method': method, 'params': params})
+        while True:
+            event = self.events.get(timeout=15)
+            if event.get('id') == self.seq:
+                if 'error' in event:
+                    raise AssertionError(event['error'])
+                return event['result']
+
+    def wait_for_turn(self):
+        while True:
+            event = self.events.get(timeout=15)
+            if event.get('method') == 'turn/completed':
+                if event['params']['turn']['status'] != 'completed':
+                    raise AssertionError(event['params']['turn'])
+                return
+
+    def tool(self, thread, name, **arguments):
+        result = self.request('mcpServer/tool/call', {'threadId': thread, 'server': 'wiki_memory',
+                              'tool': name, 'arguments': arguments})
+        if result.get('isError'):
+            raise AssertionError(result)
+        text = result['content'][0]['text']
+        return text if name == 'wiki_read' else json.loads(text)
+
+    def turn(self, thread):
+        self.request('turn/start', {'threadId': thread, 'input': [{'type': 'text', 'text': 'Continue.'}]})
+        self.wait_for_turn()
+
+
+def reply_server():
+    prompts = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *unused):
+            pass
+
+        def do_POST(self):
+            if self.path != '/v1/responses':
+                self.send_error(404)
+                return
+            request = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+            prompts.append([part['text'] for msg in request['input'] if msg.get('role') == 'developer'
+                            for part in msg['content'] if part.get('text', '').startswith('Project memory (wiki-memory)')])
+            msg = {'id': 'msg_local', 'type': 'message', 'role': 'assistant', 'status': 'completed',
+                   'content': [{'type': 'output_text', 'text': 'Local fixture response.'}]}
+            events = [
+                {'type': 'response.created', 'response': {'id': 'resp_local', 'status': 'in_progress', 'output': []}},
+                {'type': 'response.output_item.added', 'output_index': 0, 'item': {**msg, 'content': []}},
+                {'type': 'response.output_item.done', 'output_index': 0, 'item': msg},
+                {'type': 'response.completed', 'response': {'id': 'resp_local', 'status': 'completed', 'output': [msg]}},
+            ]
+            body = ''.join('data: ' + json.dumps(e) + '\n\n' for e in events).encode()
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/event-stream')
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    return ThreadingHTTPServer(('127.0.0.1', 0), Handler), prompts
+
+
+class CodexIntegration(unittest.TestCase):
+    def test_install_preserves_config_and_is_repeatable(self):
+        with tempfile.TemporaryDirectory() as temp:
+            project = Path(temp) / 'Project 书'
+            config = project / '.codex' / 'config.toml'
+            config.parent.mkdir(parents=True)
+            original = b'\xef\xbb\xbf# my project\r\n[mcp_servers.other]\r\ncommand = "example"'
+            config.write_bytes(original)
+            for _ in range(2):
+                subprocess.run(INSTALL + [str(project)], check=True, capture_output=True)
+                raw = config.read_bytes()
+                self.assertTrue(raw.startswith(original))
+                parsed = tomllib.loads(raw.decode('utf-8-sig'))
+                self.assertEqual(len(parsed['hooks']['SessionStart']), 1)
+                self.assertEqual(parsed['mcp_servers']['wiki_memory']['args'][-1], str(project.resolve()))
+            subprocess.run(INSTALL + [str(project), '--remove'], check=True, capture_output=True)
+            self.assertEqual(config.read_bytes(), original)
+
+    @unittest.skipUnless(shutil.which('codex'), 'Codex CLI is required for the host test')
+    def test_real_host_write_start_and_compact(self):
+        with tempfile.TemporaryDirectory() as d, ExitStack() as stack:
+            root = Path(d)
+            project, home = root / 'Project 书', root / 'codex-profile'
+            project.mkdir()
+            home.mkdir()
+            subprocess.run(['git', 'init', '-q', str(project)], check=True)
+            subprocess.run(INSTALL + [str(project)], check=True, capture_output=True)
+            http, prompts = reply_server()
+            threading.Thread(target=http.serve_forever, daemon=True).start()
+            stack.callback(http.server_close)
+            stack.callback(http.shutdown)
+            (home / 'config.toml').write_text(
+                'model="gpt-5.1"\nmodel_provider="fixture"\n[model_providers.fixture]\nname="fixture"\n'
+                f'base_url="http://127.0.0.1:{http.server_port}/v1"\nwire_api="responses"\n'
+                'request_max_retries=0\nstream_max_retries=0\n'
+                f'[projects.{json.dumps(str(project.resolve()), ensure_ascii=False)}]\ntrust_level="trusted"\n', encoding='utf-8')
+            env = {k: os.environ[k] for k in ('PATH','SHELL','SYSTEMROOT','COMSPEC','TMP','TEMP') if k in os.environ}
+            env.update({'HOME': d, 'USERPROFILE': d, 'CODEX_HOME': str(home), 'LANG':'C.UTF-8',
+                        'WIKI_MEMORY_STORE': str(root / 'memories'), 'WIKI_MEMORY_PROJECT':'local fixture'})
+            process = stack.enter_context(subprocess.Popen(['codex', '--no-daemon', 'app-server', '--stdio'],
+                         cwd=project, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                         stderr=subprocess.DEVNULL, text=True, encoding='utf-8'))
+            stack.callback(process.kill)
+            app = AppServer(process)
+            app.request('initialize', {'clientInfo': {'name': 'wiki_test','version':'1'},
+                                       'capabilities': {'experimentalApi': True}})
+            app.send({'method':'initialized'})
+            hooks = app.request('hooks/list', {'cwds':[str(project)]})['data'][0]['hooks']
+            hook, = [h for h in hooks if h['statusMessage'] == 'Reading project memory']
+            # Trust only our fixture handler in this disposable test profile, as the /hooks UI does.
+            app.request('config/batchWrite', {'edits':[{'keyPath':'hooks.state','mergeStrategy':'upsert',
+                        'value':{hook['key']:{'trusted_hash':hook['currentHash']}}}], 'reloadUserConfig':True})
+            writer = app.request('thread/start', {'cwd':str(project)})['thread']['id']
+            old = 'Bench sensor AMBER-419 is ready.'
+            new = 'Copper relay B711 was replaced.'
+            receipt = app.tool(writer, 'wiki_ingest', source=old)
+            reader = app.request('thread/start', {'cwd':str(project)})['thread']['id']
+            self.assertNotEqual(writer, reader)
+            app.turn(reader)
+            index, = prompts[-1]
+            self.assertIn(old, index)
+            self.assertNotIn(new, index)
+            session = 'codex:' + reader
+            self.assertIn(session, index)
+            hit = app.tool(reader, 'wiki_search', query='AMBER-419', session=session)
+            self.assertTrue(hit)
+            self.assertIn(old, app.tool(reader, 'wiki_read', ref=receipt['source_path'], session=session))
+            app.tool(writer, 'wiki_ingest', source=new)
+            self.assertFalse(app.tool(reader, 'wiki_search', query='B711', session=session))
+            app.request('thread/compact/start', {'threadId':reader})
+            app.wait_for_turn()
+            app.turn(reader)
+            self.assertIn(new, prompts[-1][-1])
+            self.assertTrue(app.tool(reader, 'wiki_search', query='B711', session=session))
+
+
+if __name__ == '__main__':
+    unittest.main()
