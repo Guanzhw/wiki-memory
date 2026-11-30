@@ -70,7 +70,7 @@ class SelectiveFacadeTests(SwitchingFixture, unittest.TestCase):
 
     def test_minimal_cli_without_experiment_harness(self):
         target=self.root/"relocated"
-        for name in ("plugin/__init__.py","plugin/wiki_memory.py","plugin/engines/source_wiki.py",
+        for name in ("plugin/__init__.py","plugin/engines/objects.py","plugin/wiki_memory.py","plugin/engines/source_wiki.py",
                      "plugin/engines/evidence.py","plugin/engines/compact.py","plugin/engines/adaptive.py"):
             path=target/name;path.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/name,path)
         home=self.root/"blank";home.mkdir()

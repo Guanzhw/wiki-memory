@@ -26,6 +26,13 @@ def tool(name, description, fields, required=()):
 
 
 TOOLS = {t["name"]: t for t in (
+    tool("create", "Create an editable page or archive a local attachment.", {
+        "text":"Page body", "title":"Display title", "description":"Description", "kind":"page or source",
+        "attachment_path":"Attachment file path on the MCP host, relative to project directory or absolute",
+        "attachment":"Inline attachment"}),
+    tool("edit", "Replace one unique passage of text, title or description at a stable ref.",
+         {"ref":"Object or editable INDEX ref","before":"Old passage","after":"Replacement","field":"text, title or description"},
+         ["ref","before","after"]),
     tool("ingest", "Save a project observation for future sessions.",
          {"source": "Complete observation text to archive verbatim."}, ["source"]),
     tool("prepare", "Build the current task's project index and pin its source snapshot.",
@@ -34,13 +41,28 @@ TOOLS = {t["name"]: t for t in (
          {"ref": "Original source path or wiki link."}, ["ref"]),
     tool("list", "List logical wiki pages and original source references.", {"session": SESSION}),
     tool("read", "Read a complete wiki page or original source.",
-         {"ref": "Logical path or [[wiki link]] from the index or search results.", "session": SESSION}, ["ref"]),
+         {"part":"Media locator", "ref": "Logical path or [[wiki link]] from the index or search results.", "session": SESSION}, ["ref"]),
     tool("search", "Find literal text in wiki pages and original sources.",
-         {"query": "Text to find.", "session": SESSION}, ["query"]),
+         {"query": "Text to find.", "kind":"index, page or source", "media_type":"MIME pattern", "session": SESSION}),
 )}
 
 
+TOOLS["wiki_create"]["inputSchema"]["properties"]["attachment"] = {
+    "type": "object", "properties": {k: {"type": "string"} for k in ("base64","filename","media_type")},
+    "required": ["base64", "filename"]}
+TOOLS["wiki_read"]["inputSchema"]["properties"]["part"] = {"type": ["string","object"]}
+
+
 def tool_result(value, error=False):
+    if isinstance(value, dict) and value.get("representation") == "original" and "data" in value:
+        meta = dict(value)
+        data = meta.pop("data")
+        mime = meta["media_type"]
+        if mime.startswith(("image/", "audio/")):
+            payload = {"type": mime.split("/")[0], "mimeType": mime, "data": data}
+        else:
+            payload = {"type":"resource", "resource":{"uri":meta["ref"], "mimeType":mime, "blob":data}}
+        return {"content":[{"type":"text","text":json.dumps(meta,ensure_ascii=False)}, payload], "isError":False}
     text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
     return {"content": [{"type": "text", "text": text}], "isError": error}
 
@@ -53,7 +75,7 @@ def call_tool(project_dir, name, arguments):
     for key, value in arguments.items():
         if key not in schema["properties"]:
             return tool_result(f"Unknown argument: {key}", error=True)
-        if not isinstance(value, str):
+        if not isinstance(value, str) and not (key in ("part", "attachment") and isinstance(value, dict)):
             return tool_result(f"Expected a string for {key}", error=True)
 
     op = name[len("wiki_"):]

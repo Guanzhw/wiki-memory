@@ -136,7 +136,7 @@ class CompactFacadeTests(unittest.TestCase):
 
     def test_relocated_cli_r02_and_r01_independently(self):
         distro=self.root/"portable"
-        for name in ("plugin/wiki_memory.py","plugin/__init__.py","plugin/engines/compact.py",
+        for name in ("plugin/wiki_memory.py","plugin/__init__.py","plugin/engines/objects.py","plugin/engines/compact.py",
                      "plugin/engines/source_wiki.py","plugin/engines/evidence.py"):
             p=distro/name;p.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/name,p)
         home=self.root/"fresh";home.mkdir()

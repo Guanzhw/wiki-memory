@@ -50,6 +50,10 @@ def config_block(project, begin=BEGIN):
         "command = " + quote(hook),
         'statusMessage = "Reading project memory"',
         "additionalContextLimit = 0",
+        *[line for event in ("UserPromptSubmit", "PostToolUse") for line in (
+            "", "[[hooks." + event + "]]", "[[hooks." + event + ".hooks]]",
+            'type = "command"', "command = " + quote(hook),
+            'statusMessage = "Checking project memory changes"', "additionalContextLimit = 0")],
         END,
         "",
     ))

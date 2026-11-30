@@ -131,7 +131,7 @@ class RefFacadeTests(SwitchingFixture, unittest.TestCase):
         self.assertEqual(digest((ROOT/"candidates/ref_wiki/adapter.py").read_bytes()),
                          "4351663a4d2249ca84a1f195b80eb33721091c2386229f227e3aded03ee56aff")
         moved = self.root / "package"
-        for name in ("plugin/__init__.py","plugin/wiki_memory.py","plugin/engines/refs.py",
+        for name in ("plugin/__init__.py","plugin/engines/objects.py","plugin/wiki_memory.py","plugin/engines/refs.py",
                      "plugin/engines/evidence.py","plugin/engines/source_wiki.py"):
             path = moved / name
             path.parent.mkdir(parents=True,exist_ok=True)

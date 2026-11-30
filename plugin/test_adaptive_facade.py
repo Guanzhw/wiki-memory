@@ -144,7 +144,7 @@ class AdaptiveFacadeTests(SwitchingFixture, unittest.TestCase):
 
     def test_minimal_relocated_host_no_codex_or_workspace_imports(self):
         base=self.root/"relocated"
-        for f in ["plugin/wiki_memory.py","plugin/__init__.py","plugin/engines/adaptive.py",
+        for f in ["plugin/wiki_memory.py","plugin/__init__.py","plugin/engines/objects.py","plugin/engines/adaptive.py",
                   "plugin/engines/compact.py","plugin/engines/evidence.py","plugin/engines/source_wiki.py"]:
             p=base/f;p.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/f,p)
         cwd=self.root/"clean";cwd.mkdir()

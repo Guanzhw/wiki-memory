@@ -1,3 +1,4 @@
+import { properties, requiredFields, displayObject, liveIndex } from "../object_tools.mjs";
 import { randomUUID } from "node:crypto";
 import { requestMemory as request } from "../node_bridge.mjs";
 
@@ -42,7 +43,8 @@ export default function wikiMemory(pi) {
     views.delete(JSON.stringify([ctx.cwd, session(ctx)]));
   });
   pi.on("context", async (event, ctx) => {
-    const { index } = await prepare(ctx, event.messages);
+    const index = await liveIndex(await prepare(ctx, event.messages), state(ctx),
+      op => request(ctx.cwd, { ...op, session: session(ctx) }));
     // Pi applies this hook to a request copy. A view never enters the persistent transcript.
     const messages = event.messages.filter(m => m.role !== "custom" || m.customType !== memoryType);
     const memory = { role: "custom", customType: memoryType, content: index, display: false, timestamp: 0 };
@@ -50,6 +52,8 @@ export default function wikiMemory(pi) {
   });
 
   const tools = [
+    ["create", "Create a page or archive an attachment from attachment_path. Optional title, description and project."],
+    ["edit", "Edit one unique passage or a title or description at a stable ref."],
     ["prepare", "Refresh this task's project index after new information arrives.", "prompt", "Task to use when preparing the index."],
     ["ingest", "Store a reusable completed observation in this project's memory.", "source", "Exact observation to store."],
     ["search", "Find literal text in the project memory for this task.", "query", "Literal search text."],
@@ -65,11 +69,12 @@ export default function wikiMemory(pi) {
       parameters: {
         type: "object", additionalProperties: false,
         properties: {
+          ...properties(op),
           project: { type: "string", description: "Optional target project; defaults to current." },
           ...(["list", "read", "search"].includes(op) ? { session: { type: "string", description: "Optional target project snapshot." } } : {}),
           ...(field ? { [field]: { type: "string", description: fieldDescription } } : {}),
         },
-        required: field && op !== "prepare" ? [field] : [],
+        required: requiredFields[op] ?? (field && op !== "prepare" ? [field] : []),
       },
       async execute(_id, args, signal, _onUpdate, ctx) {
         let result;
@@ -82,15 +87,16 @@ export default function wikiMemory(pi) {
           current.view = undefined;
           result = (await prepare(ctx)).index;
         } else {
-          const operation = { op, project: args.project, session: args.session };
-          if (field) operation[field] = args[field];
+          const operation = { op, ...args };
+          if (op === "read") operation.delivery = "images";
+
           if (op !== "ingest" && op !== "delete") {
             await prepare(ctx);
             operation.default_session = session(ctx);
           }
           result = await request(ctx.cwd, operation, signal);
         }
-        return { content: [{ type: "text", text: typeof result === "string" ? result : JSON.stringify(result) }], details: {} };
+        return { content: displayObject(result, true) ?? [{ type: "text", text: typeof result === "string" ? result : JSON.stringify(result) }], details: {} };
       },
     });
   }

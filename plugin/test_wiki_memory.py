@@ -147,7 +147,7 @@ class FacadeTests(unittest.TestCase):
 
     def test_relocated_stdio_binary_input_api_equivalence_and_pins(self):
         deployed=self.root/"relocated"
-        for file in ["plugin/wiki_memory.py","plugin/__init__.py","plugin/engines/source_wiki.py",
+        for file in ["plugin/wiki_memory.py","plugin/__init__.py","plugin/engines/objects.py","plugin/engines/source_wiki.py",
                      "plugin/engines/evidence.py"]:
             tgt=deployed/file;tgt.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/file,tgt)
         command=[sys.executable,"-IB",str(deployed/"plugin/wiki_memory.py"),"--store",str(self.store),"--project","cli","--engine","r01"]

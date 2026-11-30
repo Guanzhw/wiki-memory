@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, rm, stat } from "node:fs/promises";
+import { mkdtemp, mkdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -87,6 +87,12 @@ test("OpenCode installers and per-turn snapshots", async t => {
     const shared = JSON.parse(await api.execute("wiki_ingest", { project: "payments", source: "shared policy" }));
     assert.equal(await api.execute("wiki_read", { ref: shared.source_ref }), "shared policy");
     assert.ok(JSON.parse(await api.execute("wiki_list", { project: "payments" })).includes(shared.source_ref));
+    const png = "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR4nGN4ZyxIEmIY1TCqYfhqAACLizIQZbQGJAAAAABJRU5ErkJggg==";
+    await writeFile(join(directory, "preview.png"), Buffer.from(png, "base64"));
+    const media = JSON.parse(await api.execute("wiki_create", {attachment_path:"preview.png"}));
+    const response = await api.execute("wiki_read", {ref:media.ref});
+    if (version === 2) assert.equal(response[1].uri, "data:image/png;base64," + png);
+    else assert.equal(JSON.parse(response).representation, "description");
     const view = JSON.parse(await api.execute("wiki_prepare", { prompt: "Which orchid?" }));
     assert.ok(view.index.includes(note));
   }

@@ -154,7 +154,7 @@ class FirstFacadeTests(SwitchingFixture, unittest.TestCase):
         self.assertEqual(hashlib.sha256((ROOT/"candidates/first_wiki/adapter.py").read_bytes()).hexdigest(),
                          "4417ebc4b08a6b043ff063dddc7bcf66ab838a9254b6e5d8e040dc9aa7883eb4")
         base = self.root / "relocated"
-        for name in ("plugin/wiki_memory.py", "plugin/__init__.py", "plugin/engines/first.py",
+        for name in ("plugin/wiki_memory.py", "plugin/__init__.py","plugin/engines/objects.py", "plugin/engines/first.py",
                      "plugin/engines/adaptive.py", "plugin/engines/compact.py",
                      "plugin/engines/evidence.py", "plugin/engines/source_wiki.py"):
             target = base/name

@@ -71,11 +71,23 @@ def run_request(project_dir, request):
     if not isinstance(request, dict):
         raise ValueError("Expected a JSON object")
     op = request.get("op")
-    string_arg = {"delete": "ref", "read": "ref", "search": "query", "prepare": "prompt"}.get(op)
+    string_arg = {"delete": "ref", "read": "ref", "prepare": "prompt"}.get(op)
     if string_arg and not isinstance(request.get(string_arg), str):
         raise ValueError(f"Expected text for {string_arg}")
+    for field in ("text", "title", "description", "kind", "query", "media_type", "attachment_path", "before", "after", "field"):
+        if field in request and not isinstance(request[field], str):
+            raise ValueError(f"Expected text for {field}")
     if "public_inputs" in request and not isinstance(request["public_inputs"], dict):
         raise ValueError("Expected an object for public_inputs")
+    if request.get("attachment_path") is not None and op == "create":
+        import base64
+        import mimetypes
+        if "attachment" in request:
+            raise ValueError("Supply one attachment")
+        source = Path(project_dir) / request["attachment_path"]
+        request = {**request, "attachment": {"filename": source.name,
+                   "media_type": mimetypes.guess_type(source.name)[0],
+                   "base64": base64.b64encode(source.read_bytes()).decode()}}
     key = project_key(project_dir)
     current = os.environ.get("WIKI_MEMORY_PROJECT") or "repo-" + hashlib.sha256(key.encode()).hexdigest()
     peers = shared_projects(project_dir) if op == "prepare" else {}

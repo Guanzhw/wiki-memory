@@ -1,6 +1,8 @@
 # Codex CLI 接入 wiki-memory
 
-在要使用记忆的项目里安装一次。安装器把本地 MCP 服务和 `SessionStart` 钩子添加到该项目的 `.codex/config.toml`。Codex 在新会话、恢复和上下文压缩后自动注入项目索引，agent 可通过六个 MCP 工具查阅和写入。记忆内容和索引由 R07 引擎生成。
+在要使用记忆的项目里安装一次。安装器把本地 MCP 服务和 `SessionStart`、`UserPromptSubmit`、`PostToolUse` 钩子添加到该项目的 `.codex/config.toml`。Codex 在新会话、恢复和上下文压缩后自动注入项目索引，agent 可通过八个 MCP 工具查阅和写入。记忆内容和索引由 R07 引擎生成。
+
+页面编辑、INDEX、媒体和各宿主能够返回的内容见[统一工具示例](../../README.md#维护页面和媒体)。升级 Codex 钩子时需重新运行其安装器。
 
 ## 安装
 
@@ -21,7 +23,7 @@ py -3 "$HOME\wiki-memory\integrations\codex\install.py" --project "$PWD"
 codex
 ```
 
-在 Codex 里信任目标项目。第一次安装时打开 `/hooks`，找到 **Reading project memory**，核对命令后信任该钩子，然后开一个新会话。Codex 按钩子定义的哈希记录信任。另一个项目可以复用同一份源码，在其目录再次执行安装器。安装器保存 Python 和源码的绝对路径，移动源码或更换解释器后重新运行即可。安装命令可重复执行。 [Codex 钩子文档](https://developers.openai.com/codex/hooks/) · [Codex MCP 文档](https://developers.openai.com/codex/mcp/)
+在 Codex 里信任目标项目。第一次安装时打开 `/hooks`，找到 **Reading project memory** 与 **Checking project memory changes**，核对命令后信任这些钩子，然后开一个新会话。Codex 按钩子定义的哈希记录信任。另一个项目可以复用同一份源码，在其目录再次执行安装器。安装器保存 Python 和源码的绝对路径，移动源码或更换解释器后重新运行即可。安装命令可重复执行。 [Codex 钩子文档](https://developers.openai.com/codex/hooks/) · [Codex MCP 文档](https://developers.openai.com/codex/mcp/)
 
 ## 验证
 
@@ -29,6 +31,7 @@ codex
 
 | MCP 工具 | 用途 |
 |---|---|
+| `wiki_create`、`wiki_edit` | 创建页面或媒体，更新正文、标题、说明与 INDEX |
 | `wiki_ingest` | 把明确选定的一条观察作为完整来源归档 |
 | `wiki_prepare` | 根据具体任务刷新或创建阅读视图 |
 | `wiki_delete` | 按来源引用删除当前记忆，已有会话刷新后可见 |

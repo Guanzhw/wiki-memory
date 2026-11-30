@@ -46,9 +46,10 @@ try {
     session.appendMessage({ role: "user", content: prompt, timestamp: Date.now() });
     const tools = wrapRegisteredTools(runner.getAllRegisteredTools(), runner);
     const names = tools.map(tool => tool.name).filter(name => name.startsWith("wiki_")).sort();
-    assert.deepEqual(names, ["wiki_delete", "wiki_ingest", "wiki_list", "wiki_prepare", "wiki_read", "wiki_search"]);
+    assert.deepEqual(names, ["wiki_create", "wiki_delete", "wiki_edit", "wiki_ingest", "wiki_list", "wiki_prepare", "wiki_read", "wiki_search"]);
     return {
       runner, session,
+      rawTool: (name, args) => tools.find(tool => tool.name === name).execute("test-call", args),
       async tool(name, args = {}) {
         const result = await tools.find(tool => tool.name === name).execute("test-call", args);
         return result.content[0].text;
@@ -79,6 +80,14 @@ try {
   assert.equal(await reader.tool("wiki_read", { ref: receipt.source_path }), source);
   assert.ok(JSON.parse(await reader.tool("wiki_list")).includes(receipt.source_path));
   assert.match(await reader.tool("wiki_search", { query: "标记" }), /marble-8317/);
+
+  const png = "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR4nGN4ZyxIEmIY1TCqYfhqAACLizIQZbQGJAAAAABJRU5ErkJggg==";
+  await writeFile(path.join(projects[0], "preview.png"), Buffer.from(png, "base64"));
+  const media = JSON.parse(await author.tool("wiki_create", {attachment_path:"preview.png"}));
+  const imageRead = await reader.rawTool("wiki_read", {ref:media.ref});
+  assert.deepEqual(imageRead.content[1], {type:"image", mimeType:"image/png", data:png});
+  await author.tool("wiki_edit", {ref:media.ref, field:"description", before:"", after:"diagram"});
+  assert.ok((await reader.view()).includes("updated: preview.png"));
 
   await author.tool("wiki_ingest", { source: "The secondary marker is coral-9428." });
   assert.doesNotMatch(await reader.view(), /coral-9428/);
@@ -111,7 +120,7 @@ try {
     assert.deepEqual(errors, []);
     assert.equal(extensions.some(ext => ext.tools.has("wiki_read")), project === projects[1] && trusted);
   }
-  console.log("Personal and project Pi CLI installs, SDK load, six tools, cross-session recall, ephemeral index, compaction refresh and project isolation passed.");
+  console.log("Personal and project Pi CLI installs, SDK load, eight tools, cross-session recall, ephemeral index, compaction refresh and project isolation passed.");
 } finally {
   await rm(temp, { recursive: true, force: true });
 }

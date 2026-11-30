@@ -46,7 +46,19 @@ pi install --local "$WIKI/integrations/pi"
 
 宿主具体版本、索引何时重新注入、安装验证与卸载方式见 [OpenCode](integrations/opencode/README.md)、[Codex CLI](integrations/codex/README.md)、[Pi](integrations/pi/README.md)。引擎接口见 [Python 与 JSONL](plugin/README.md)，评测依据见 [七轮实验结果](RESULTS.md)。
 
-使用 `wiki_delete(ref)` 可以删除写入回执或索引链接指向的原始条目。当前项目和新准备的索引会移除它；已固定的旧会话快照保留当时的记录，刷新后生效。这是逻辑删除，历史文件仍保留。读写逻辑引用可以使用反斜杠以及库内的 `.`、`..`。
+对 `wiki_ingest` 归档的文本，使用 `wiki_delete(ref)` 可以删除写入回执或索引链接指向的原始条目。当前项目和新准备的索引会移除它；已固定的旧会话快照保留当时的记录，刷新后生效。这是逻辑删除，历史文件仍保留。读写逻辑引用可以使用反斜杠以及库内的 `.`、`..`。
+
+### 维护页面和媒体
+
+模型可以把经常变化的项目约定写成页面，再把入口写入 INDEX。比如在 OpenCode、Codex 或 Pi 中依次调用：
+
+1. `wiki_create(title="退款约定", text="重试复用幂等键。")` 返回稳定的 `ref`。
+2. `wiki_edit(ref=ref, before="复用幂等键", after="复用首次请求的幂等键")` 修改唯一匹配的文字。传 `field="title"` 可改名，已有链接仍有效。并发修改碰到同一处时，工具返回当前内容，供 agent 重读并决定如何合并。
+3. 对注入的 `Editable INDEX` 引用调用同一个编辑工具，把页面链接写进导航。初始空 INDEX 使用 `before=""`。会话再次组装上下文时更新本项目的可编辑 INDEX，读过的本项目对象有新版本或被删除时给出提示。
+4. `wiki_create(attachment_path="docs/退款时序.png", description="客户端与网关的重试顺序")` 将原始文件存入本地库。另一个会话可用 `wiki_search(media_type="image/*", query="网关")` 找到引用，然后用 `wiki_read(ref=ref)` 取回。检索匹配标题、文件名、说明和文本正文。
+5. `wiki_read(ref=ref+"#xywh=0,0,100,80")` 返回原图与区域坐标。音视频可用 `#t=1,3`，文档可用 `#page=2`。插件保留原件及定位，不执行裁剪、转录或 OCR。文本引用支持 `#L2-L4` 行范围。
+
+Codex MCP 可传图片、音频及二进制资源；Pi 原生返回图片，其他媒体返回说明；OpenCode 2 返回文件块，OpenCode 1 返回说明。模型能否理解某种媒体取决于宿主及所选模型。可编辑对象按引用读取当前版本，删除后现有会话也无法通过工具再读取该对象。
 
 ### 子项目与共享记忆
 
@@ -61,7 +73,7 @@ pi install --local "$WIKI/integrations/pi"
 - `wiki_ingest(source="本地复现先启动 mock 网关")` 写入当前项目。
 - `wiki_ingest(project="payments", source="退款重试复用同一个幂等键")` 写入共享库，回执的 `source_ref` 可直接保存或转发。
 - 在 web 中调用 `wiki_search(project="payments", query="幂等键")`，再把结果的 `wiki://…` 引用传给 `wiki_read(ref=...)`。删除同样支持完整引用。
-- 六个工具都接受可选的 `project`。显式选择项目的 list、search 返回带项目的引用；原有相对路径仍可在来源项目内使用。需要固定共享视图时，使用 `wiki_prepare(project=..., prompt=...)` 返回的 `session` 调用同项目的 read、list 或 search。直接跨项目读取默认打开最新版本。
+- 八个工具都接受可选的 `project`。显式选择项目的 list、search 返回带项目的引用；原有相对路径仍可在来源项目内使用。需要固定共享视图时，使用 `wiki_prepare(project=..., prompt=...)` 返回的 `session` 调用同项目的 read、list 或 search。直接跨项目读取默认打开最新版本。
 
 `WIKI_MEMORY_PROJECT` 仍可设置当前项目的名字。默认按仓库定位的项目使用 `repo-` 加 64 位十六进制摘要作为可转发的逻辑地址；该格式保留给仓库地址。
 

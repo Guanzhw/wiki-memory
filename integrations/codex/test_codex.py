@@ -117,7 +117,7 @@ def reply_server():
     return server, prompts
 
 
-def provider_tool_turn(app, server, thread, tool, arguments):
+def provider_tool_turn(app, server, thread, tool, arguments, raw=False):
     # Only the ordinary turn is driven via app-server. The provider supplies a tool
     # call, and Codex must invoke MCP and send its correlated output back to us.
     call_id = 'call_' + uuid4().hex
@@ -133,6 +133,8 @@ def provider_tool_turn(app, server, thread, tool, arguments):
     assert tool in [item['name'] for item in advertised['tools']]
     output, = [item['output'] for item in followup['input']
                if item.get('type') == 'function_call_output' and item.get('call_id') == call_id]
+    if raw:
+        return output
     return output if isinstance(output, str) else output[-1]['text']
 
 
@@ -198,6 +200,12 @@ class CodexIntegration(unittest.TestCase):
             receipt = app.tool(writer, 'wiki_ingest', source=old)
             reader = app.request('thread/start', {'cwd':str(project)})['thread']['id']
             self.assertNotEqual(writer, reader)
+            png = 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR4nGN4ZyxIEmIY1TCqYfhqAACLizIQZbQGJAAAAABJRU5ErkJggg=='
+            image = app.tool(writer, 'wiki_create', attachment={'filename':'preview.png', 'media_type':'image/png', 'base64':png})
+            returned = app.request('mcpServer/tool/call', {'threadId': reader, 'server': 'wiki_memory',
+                                   'tool': 'wiki_read', 'arguments': {'ref': image['ref']}})
+            self.assertEqual(returned['content'][1]['data'], png)
+            self.assertEqual(returned['content'][1]['type'], 'image')
             app.turn(reader)
             index, = prompts[-1]
             self.assertIn("shared refund policy", index)
@@ -206,6 +214,9 @@ class CodexIntegration(unittest.TestCase):
             self.assertNotIn(new, index)
             session = 'codex:' + reader
             self.assertIn(session, index)
+            blocks = provider_tool_turn(app, http, reader, 'wiki_read', {'ref': image['ref']}, raw=True)
+            self.assertTrue(any(b.get('type') == 'input_image' and b.get('image_url') == 'data:image/png;base64,' + png
+                                for b in blocks), blocks)
             hit = app.tool(reader, 'wiki_search', query='AMBER-419', session=session)
             self.assertTrue(hit)
             self.assertIn(old, app.tool(reader, 'wiki_read', ref=receipt['source_path'], session=session))

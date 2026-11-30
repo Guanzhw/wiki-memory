@@ -355,7 +355,7 @@ class WikiMemory:
         memory, view = self._snapshot(session)
         rel, is_link = self._reference(ref)
         path = memory / rel
-        if is_link and path.suffix != ".md" and not path.is_file():
+        if path.suffix != ".md" and not path.is_file():
             path = Path(str(path) + ".md")
         if not path.is_file():
             raise ValueError("Unknown file reference")
@@ -427,6 +427,15 @@ def open_project_memory(store, target, engine):
     return WikiMemory(store, target, engine=engine, project_digest=digest if addressed else None)
 
 
+@lru_cache(maxsize=1)
+def object_engine():
+    return load_engine("objects.py").Objects
+
+
+def editorial(context):
+    return f"\nEditable INDEX: {context['ref']}\n{context['text']}\n"
+
+
 def shared_navigation(store, target, peers, prompt, engine):
     sections = [f"\nProject: {target} (relative references belong to this project)."]
     for name, entry in peers.items():
@@ -438,7 +447,9 @@ def shared_navigation(store, target, peers, prompt, engine):
             continue
         # Prepare only this project's own view. The receiver never traverses the peer graph.
         snapshot = "shared-" + uuid4().hex
-        view = open_project_memory(store, name, engine).prepare(snapshot, prompt)
+        peer = open_project_memory(store, name, engine)
+        view = peer.prepare(snapshot, prompt)
+        curated = object_engine()(peer, name, qualified).context(snapshot)
 
         def link(match):
             path, suffix = match.groups()
@@ -447,7 +458,7 @@ def shared_navigation(store, target, peers, prompt, engine):
             return f"[[{qualified(name, path)}?view={snapshot}{suffix}]]"
 
         body = re.sub(r"\[\[([^#|\]\n]+)([^\]\n]*)\]\]", link, view["index"])
-        sections.extend([f"### Shared INDEX — {name}", body])
+        sections.extend([f"### Shared INDEX — {name}", body, editorial(curated)])
     return "\n".join(sections) + "\n"
 
 
@@ -457,7 +468,13 @@ def route_request(store, current, request, *, peers=None, engine=None):
     if selected is not None and (not isinstance(selected, str) or not selected):
         raise ValueError("Expected a project name")
     request = dict(request)
-    if op in ("read", "delete"):
+    fragment = None
+    if op in ("read", "edit", "delete"):
+        ref = request["ref"]
+        inner = ref[2:-2].split("|", 1)[0] if ref.startswith("[[") and ref.endswith("]]") else ref
+        if "#" in inner:
+            path, fragment = inner.split("#", 1)
+            request["ref"] = "[[" + path + "]]" if ref.startswith("[[") else path
         referenced, request["ref"], snapshot = resolve_reference(request["ref"])
         if snapshot and op == "read":
             request["session"] = snapshot
@@ -468,24 +485,69 @@ def route_request(store, current, request, *, peers=None, engine=None):
     memory = open_project_memory(store, target, engine)
     if target == current and "session" not in request and request.get("default_session"):
         request["session"] = request["default_session"]
+    objects = object_engine()(memory, target, qualified)
+    session = request.get("session")
+    if op == "create":
+        return objects.create(request)
+    if op == "context":
+        return objects.context(session)
+    if op == "delivered":
+        if request["ref"].startswith(qualified(target, "objects/")):
+            objects.delivered(session, "objects/" + request["ref"].rsplit("/", 1)[-1],
+                              request["revision"], request["title"])
+        return True
+    if op == "ack":
+        objects.acknowledge(session, request["changes"])
+        return True
+    if op in ("read", "edit", "delete"):
+        key = memory._reference(request["ref"])[0].as_posix()
+        if key.startswith("objects/"):
+            if op == "edit":
+                return objects.edit(key, request)
+            if op == "delete":
+                return objects.delete(key)
+            return objects.read(key, session, request.get("part") or fragment, request.get("delivery"))
+        if op == "edit":
+            raise ValueError("Edit a wiki_create object or the editable INDEX")
+    if op == "search":
+        hits = objects.search(request)
+        if request.get("kind") or request.get("media_type") or "query" not in request:
+            if request.get("kind") in (None, "source") and not request.get("media_type"):
+                query = request.get("query", "").casefold()
+                for path in memory.list_files(session):
+                    if path.startswith(_archive.RECORDS + "/"):
+                        text = memory.read(path, session)
+                        line = next((line for line in [path, *text.splitlines()] if query in line.casefold()), None)
+                        if line is not None:
+                            hits.append({"ref": qualified(target, path), "project": target, "kind": "source",
+                                         "title": path.rsplit("/", 1)[-1], "snippet": line})
+            return hits
+    if op == "read" and fragment and re.fullmatch(r"L[1-9][0-9]*(?:-L?[1-9][0-9]*)?", fragment):
+        lines = memory.read(request["ref"], session).splitlines()
+        bounds = [int(n) for n in re.findall(r"[0-9]+", fragment)]
+        return "\n".join(lines[bounds[0]-1:bounds[-1]])
     if op == "prepare":
         peers = (peers or {}) if target == current else {}
         navigation = ""
         if peers or target != current:
             navigation = shared_navigation(store, target, peers, request["prompt"], engine)
         files = {k: public_value(v) for k, v in request.get("public_inputs", {}).items()}
+        context = objects.context(session)
+        navigation += editorial(context)
         result = memory.prepare(request["session"], request["prompt"], files, navigation)
         for anchor in result["anchors"]:
             if "source_path" in anchor:
                 anchor["source_ref"] = qualified(target, anchor["source_path"])
-        return {**result, "project": target, "session": request["session"]}
+        return {**result, "project": target, "session": request["session"], "editable_index": context}
     result = dispatch(memory, request)
     if op in ("ingest", "delete"):
         return {**result, "source_ref": qualified(target, result["source_path"])}
-    if selected and op == "list":
-        return [qualified(target, path) for path in result]
-    if selected and op == "search":
-        return [[qualified(target, path), line, body] for path, line, body in result]
+    if op == "list":
+        legacy = [qualified(target, path) for path in result] if selected else result
+        return legacy + [item["ref"] for item in objects.search({}) if item["kind"] != "index"]
+    if op == "search":
+        legacy = [[qualified(target, path), line, body] for path, line, body in result] if selected else result
+        return legacy + hits
     return result
 
 

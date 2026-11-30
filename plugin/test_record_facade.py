@@ -95,7 +95,7 @@ class RecordFacadeTests(SwitchingFixture, unittest.TestCase):
         pin = "9bec5c26a4a18b2dada8403bed0f2dfc27d03b36407405ce93d6d0d6805887a2"
         self.assertEqual(hashlib.sha256((ROOT/"candidates/record_wiki/adapter.py").read_bytes()).hexdigest(), pin)
         moved = self.root / "package"
-        for f in ("plugin/__init__.py","plugin/wiki_memory.py","plugin/engines/records.py",
+        for f in ("plugin/__init__.py","plugin/engines/objects.py","plugin/wiki_memory.py","plugin/engines/records.py",
                   "plugin/engines/evidence.py","plugin/engines/source_wiki.py"):
             target = moved / f
             target.parent.mkdir(parents=True, exist_ok=True)

@@ -1,7 +1,10 @@
+import { properties, requiredFields, displayObject, liveIndex } from "../object_tools.mjs";
 import { randomUUID } from "node:crypto";
 import { requestMemory } from "../node_bridge.mjs";
 
 const tools = [
+  ["create", "Create a page or archive an attachment from attachment_path. Optional title, description and project."],
+  ["edit", "Edit one unique passage or a title or description at a stable ref."],
   ["ingest", "Save a completed project observation for future sessions.", "source"],
   ["prepare", "Refresh this session's project index for a task.", "prompt"],
   ["list", "List the logical wiki pages in the current snapshot."],
@@ -30,7 +33,7 @@ function memory(python) {
     const old = sessions.get(id);
     const current = task ?? old?.task ?? { id: "", text: "" };
     if (promptOverride === undefined && old?.directory === directory && old.task.id === current.id && old.task.text === current.text && old.view) return old.view;
-    const entry = { directory, task: current };
+    const entry = { directory, task: current, pending: old?.pending };
     sessions.set(id, entry);
     entry.view = requestMemory(directory, { op: "prepare", session: `opencode:${id}`, prompt: promptOverride ?? current.text }, signal, python)
       .catch(error => { delete entry.view; throw error; });
@@ -40,10 +43,12 @@ function memory(python) {
     forget: id => sessions.delete(id),
     refresh: id => { const stored = sessions.get(id); if (stored) delete stored.view; },
     async index(directory, id, task) {
-      const { index } = await prepare(directory, id, task);
+      const view = await prepare(directory, id, task);
+      const index = await liveIndex(view, sessions.get(id),
+        op => requestMemory(directory, { ...op, session: `opencode:${id}` }, undefined, python));
       return `<wiki-memory-project-index>\n${index}\n</wiki-memory-project-index>`;
     },
-    async execute(directory, id, name, field, args, signal) {
+    async execute(directory, id, name, field, args, signal, fileSupport = false) {
       if (name === "prepare" && args.project) {
         return format(await requestMemory(directory, { op: name, project: args.project, prompt: args.prompt,
           session: args.session ?? randomUUID() }, signal, python));
@@ -51,13 +56,20 @@ function memory(python) {
       if (name === "prepare") {
         return format(await prepare(directory, id, undefined, signal, args.prompt));
       }
-      const request = { op: name, project: args.project, session: args.session };
-      if (field) request[field] = args[field];
+      const request = { op: name, ...args };
+      if (name === "read" && !fileSupport) request.delivery = "description";
+
       if (name !== "ingest" && name !== "delete") {
         await prepare(directory, id, undefined, signal);
         request.default_session = `opencode:${id}`;
       }
-      return format(await requestMemory(directory, request, signal, python));
+      const result = await requestMemory(directory, request, signal, python);
+      if (fileSupport && result?.representation === "original" && typeof result.data === "string") {
+        const { data, ...meta } = result;
+        return [{ type: "text", text: JSON.stringify(meta) },
+          { type: "file", uri: `data:${meta.media_type};base64,${data}`, mime: meta.media_type, name: meta.filename }];
+      }
+      return displayObject(result, false)?.[0].text ?? format(result);
     },
   };
 }
@@ -81,9 +93,9 @@ export function createPlugin(python, loadV1Tool) {
         for (const [name, description, field] of tools) {
           editor.add({
             name: `wiki_${name}`, description,
-            input: { type: "object", properties: { project: { type: "string", description: "Optional target project; defaults to current." }, ...snapshotFields(name), ...(field ? { [field]: { type: "string" } } : {}) }, required: field ? [field] : [], additionalProperties: false },
+            input: { type: "object", properties: { ...properties(name), project: { type: "string", description: "Optional target project; defaults to current." }, ...snapshotFields(name), ...(field ? { [field]: { type: "string" } } : {}) }, required: requiredFields[name] ?? (field ? [field] : []), additionalProperties: false },
             async execute(input, ctx) {
-              return { content: await wiki.execute(await directory(ctx.sessionID), ctx.sessionID, name, field, input, ctx.signal) };
+              return { content: await wiki.execute(await directory(ctx.sessionID), ctx.sessionID, name, field, input, ctx.signal, true) };
             },
           });
         }
@@ -107,9 +119,10 @@ export function createPlugin(python, loadV1Tool) {
       // the latest user prompt after resuming a session. Add context to its draft.
       const definitions = Object.fromEntries(tools.map(([name, description, field]) => [
         `wiki_${name}`, tool({
-          description, args: { project: tool.schema.string().optional(), ...Object.fromEntries(
+          description, args: { ...Object.fromEntries(Object.keys(properties(name)).map(k =>
+            [k, requiredFields[name]?.includes(k) ? tool.schema.string() : tool.schema.string().optional()])), project: tool.schema.string().optional(), ...Object.fromEntries(
             Object.keys(snapshotFields(name)).map(k => [k, tool.schema.string().optional()])),
-            ...(field ? { [field]: tool.schema.string() } : {}) },
+            ...(field ? { [field]: requiredFields[name]?.length === 0 ? tool.schema.string().optional() : tool.schema.string() } : {}) },
           execute: (input, ctx) => wiki.execute(ctx.directory, ctx.sessionID, name, field, input, ctx.abort),
         }),
       ]));
