@@ -42,3 +42,5 @@ OpenCode 2 在主模型请求的 system 中加入索引；OpenCode 1.19 在即�
 ```bash
 python3 integrations/opencode/test_host.py --binary /path/to/opencode
 ```
+
+真实 CLI 回归还用两个固定种子生成不同尺寸和像素的 PNG。写入会话归档图片后，测试删除项目中的输入文件，另开会话通过引用读取。回环服务逐字节核对下一次请求的原生图片块。

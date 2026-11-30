@@ -8,6 +8,7 @@ import contextlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -15,6 +16,8 @@ import tempfile
 import threading
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from image_fixture import check_read, sample_png
 FIRST = 'The laboratory marker is TITANIUM-783.'
 SECOND = 'The second marker is MANGANESE-329.'
 
@@ -37,6 +40,8 @@ class FixtureHandler(BaseHTTPRequestHandler):
         tools = {t['function']['name'] for t in data.get('tools', [])}
         calls = {
             'fixture-write': ('wiki_ingest', {'source': FIRST}),
+            'fixture-save-image': ('wiki_create', {'attachment_path':'sample.png'}),
+            'fixture-read-image': ('wiki_read', {'ref': getattr(self.server, 'image_ref', '')}),
             'fixture-find': ('wiki_search', {'query': 'TITANIUM-783'}),
             'fixture-compact': ('wiki_list', {}),
         }
@@ -141,6 +146,23 @@ def verify(binary):
         assert FIRST in system_text(stub.requests[offset]), 'first dispatch of second session omitted stored source'
         assert any(FIRST in m['content'] for q in stub.requests[offset:] for m in q['messages'] if m['role'] == 'tool')
         print('PASS real tool write, new-session index and literal search')
+
+        for seed in (7, 31):
+            original_png = sample_png(seed)
+            path = project / "sample.png"
+            path.write_bytes(original_png)
+            start = len(stub.requests)
+            image_writer = session(invoke(*run, 'fixture-save-image'))
+            tools = [m['content'] for req in stub.requests[start:] for m in req['messages'] if m['role'] == 'tool']
+            refs = set(re.findall(r'wiki://[^/" ]+/objects/[a-f0-9]{32}', str(tools)))
+            assert len(refs) == 1, tools
+            stub.image_ref, = refs
+            path.unlink()
+            start = len(stub.requests)
+            image_reader = session(invoke(*run, 'fixture-read-image'))
+            assert image_writer != image_reader
+            check_read(stub.requests[start:], original_png)
+        print("PASS two cross-session PNGs reached the OpenCode provider as native images")
 
         active = subprocess.Popen([*cli, *run, '--session', reader, 'fixture-compact'], cwd=project,
                                   env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)

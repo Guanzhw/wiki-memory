@@ -17,6 +17,8 @@ from uuid import uuid4
 
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from image_fixture import check_read, sample_png
 LINK = re.compile(r"\[\[source-archive/originals/[^\]\n]+\]\]")
 WRITE = "Store the observation supplied by the fixture."
 READ = "What was recorded in the other session? Open the original."
@@ -46,6 +48,10 @@ class Fixture(BaseHTTPRequestHandler):
             latest = message_text(last)
             if latest == WRITE:
                 call = ("wiki_ingest", {"source": self.server.source})
+            elif latest == "fixture-save-image":
+                call = ("wiki_create", {"attachment_path": "sample.png"})
+            elif latest == "fixture-read-image":
+                call = ("wiki_read", {"ref": self.server.image_ref})
             elif latest == READ:
                 links = LINK.findall("\n".join(message_text(m) for m in msgs if m["role"] == "user"))
                 if links:
@@ -141,7 +147,7 @@ def run(binary):
         cleanup.callback(fixture.shutdown)
         (agent / "models.json").write_text(json.dumps({"providers": {"wiki-fixture": {
             "api": "openai-completions", "baseUrl": f"http://127.0.0.1:{fixture.server_port}/v1",
-            "apiKey": "loopback-fixture", "models": [{"id": "replay", "reasoning": False}]
+            "apiKey": "loopback-fixture", "models": [{"id": "replay", "reasoning": False, "input": ["text", "image"]}]
         }}}), encoding="utf-8")
         (agent / "settings.json").write_text(json.dumps({"compaction": {"keepRecentTokens": 4},
                                                          "retry": {"enabled": False}}), encoding="utf-8")
@@ -164,7 +170,7 @@ def run(binary):
         def one_session(prompt, name):
             before = len(fixture.requests)
             out = invoke("--mode", "json", "--model", "wiki-fixture/replay", "--thinking", "off",
-                         "--tools", "wiki_ingest,wiki_read", "--no-mcp", prompt)
+                         "--tools", "wiki_ingest,wiki_create,wiki_read", "--no-mcp", prompt)
             events = [json.loads(line) for line in out.splitlines() if line.startswith("{")]
             session, = [event["id"] for event in events if event["type"] == "session"]
             tool_events = [event for event in events if event["type"] == "tool_execution_end"]
@@ -175,6 +181,8 @@ def run(binary):
             assert first["model"] == followup["model"] == "replay"
             assert not any(msg["role"] == "tool" for msg in first["messages"])
             result = tool_events[0]["result"]["content"][0]["text"]
+            if prompt == "fixture-read-image":
+                return session, first, result
             replayed = followup["messages"][-1]
             assert replayed["role"] == "tool" and message_text(replayed) == result
             return session, first, result
@@ -195,6 +203,18 @@ def run(binary):
         assert original == fixture.source
         print(f"Pi {version}: two CLI sessions {writer}, {reader}; four loopback requests; "
               f"wiki_ingest receipt {receipt['source_path']}, fresh dispatch index and wiki_read original verified.")
+        for seed in (7, 31):
+            original_png = sample_png(seed)
+            path = project / "sample.png"
+            path.write_bytes(original_png)
+            writer, _, receipt = one_session("fixture-save-image", "wiki_create")
+            fixture.image_ref = json.loads(receipt)["ref"]
+            path.unlink()
+            start = len(fixture.requests)
+            reader, _, _ = one_session("fixture-read-image", "wiki_read")
+            assert writer != reader
+            check_read(fixture.requests[start:], original_png)
+        print("PASS two cross-session PNGs reached the Pi provider as native images")
         manual_compaction(binary, project, env, fixture)
 
 
