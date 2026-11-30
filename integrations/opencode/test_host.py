@@ -41,7 +41,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
             'fixture-compact': ('wiki_list', {}),
         }
         tool = calls.get(message['content']) if message['role'] == 'user' and isinstance(message['content'], str) else None
-        if tool and tool[0] in tools:
+        if tool and 'execute' in tools:
             if message['content'] == 'fixture-compact':
                 # While this real model step is in flight, queue an actual compaction.
                 if not self.server.paused.is_set():
@@ -52,7 +52,9 @@ class FixtureHandler(BaseHTTPRequestHandler):
         else:
             tool = None
         if tool:
-            name, args = tool
+            operation, arguments = tool
+            name = 'execute'
+            args = {'code': f'return await tools.{operation}({json.dumps(arguments)})'}
             call = {'index': 0, 'id': 'call_fixture', 'type': 'function',
                     'function': {'name': name, 'arguments': json.dumps(args)}}
             delta, finish = {'role': 'assistant', 'tool_calls': [call]}, 'tool_calls'

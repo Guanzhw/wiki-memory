@@ -16,7 +16,7 @@ except ImportError:
 
 
 BRIDGE = Path(__file__).with_name("bridge.py").resolve()
-TOOLS = {"wiki_ingest", "wiki_prepare", "wiki_list", "wiki_read", "wiki_search"}
+TOOLS = {"wiki_delete", "wiki_ingest", "wiki_prepare", "wiki_list", "wiki_read", "wiki_search"}
 
 
 def frame(number, method, **params):
@@ -117,6 +117,9 @@ class SDKTests(unittest.IsolatedAsyncioTestCase):
                 self.assertIn(saved["source_path"], await call(second, "list"))
                 independent = await call(first, "prepare", prompt="Latest?")
                 self.assertNotEqual(snapshot, independent["session"])
+                self.assertTrue((await call(first, "delete", ref=saved["source_path"]))["deleted"])
+                self.assertEqual(await call(second, "search", query="8317"), [])
+                self.assertIn("8317", await call(second, "read", ref=saved["source_path"], session=snapshot))
 
 
 if __name__ == "__main__":

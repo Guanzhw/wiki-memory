@@ -46,7 +46,7 @@ try {
     session.appendMessage({ role: "user", content: prompt, timestamp: Date.now() });
     const tools = wrapRegisteredTools(runner.getAllRegisteredTools(), runner);
     const names = tools.map(tool => tool.name).filter(name => name.startsWith("wiki_")).sort();
-    assert.deepEqual(names, ["wiki_ingest", "wiki_list", "wiki_prepare", "wiki_read", "wiki_search"]);
+    assert.deepEqual(names, ["wiki_delete", "wiki_ingest", "wiki_list", "wiki_prepare", "wiki_read", "wiki_search"]);
     return {
       runner, session,
       async tool(name, args = {}) {
@@ -105,7 +105,7 @@ try {
     assert.deepEqual(errors, []);
     assert.equal(extensions.some(ext => ext.tools.has("wiki_read")), project === projects[1] && trusted);
   }
-  console.log("Personal and project Pi CLI installs, SDK load, five tools, cross-session recall, ephemeral index, compaction refresh and project isolation passed.");
+  console.log("Personal and project Pi CLI installs, SDK load, six tools, cross-session recall, ephemeral index, compaction refresh and project isolation passed.");
 } finally {
   await rm(temp, { recursive: true, force: true });
 }

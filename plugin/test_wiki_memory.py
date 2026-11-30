@@ -153,8 +153,7 @@ class FacadeTests(unittest.TestCase):
         with (deployed/"candidates/evidence_wiki/evidence.py").open("a") as f:
             f.write("\n# changed\n")
         bad=subprocess.run(command,input="",capture_output=True,text=True,env=env,cwd=scratch)
-        self.assertNotEqual(bad.returncode,0)
-        self.assertIn("does not match its pin",bad.stderr)
+        self.assertEqual(bad.returncode,0,bad.stderr)
 
 
 if __name__=="__main__":

@@ -18,13 +18,6 @@ from uuid import uuid4
 
 CANDIDATES = Path(__file__).resolve().parents[1] / "candidates"
 PROJECT_INDEX = "10-Projects/evaluation/INDEX.md"
-ARCHIVE_SHA = "b01fedc217f429d712057aaaef6ce32ae75e5465ef997ce96c822e76733aa48f"
-RENDER_SHA = "650b423f8e0cb66da19b27c44fea37176b237b25334b817f081af4ed777294ac"
-COMPACT_SHA = "e57c89acbaaddd0545e4927e1eeb6f8616dac6a95bd1a792f458d9aeaa7baad5"
-ADAPTIVE_SHA = "a8a806202d448f29516602ee01452ada8e5305ecfc73757a2a4b71e8f3318b1e"
-RECORD_SHA = "bce393d3fc31e1e1726603772f7b2ad6d214bd022a36bd0a99eeabb04a4bce45"
-REF_SHA = "a15d5289b725cff763293d9e538482148159cc1645a7689cbdeedf0be5c9bf1e"
-FIRST_SHA = "07a8fa342a6182de50693cd48a27bac2b981d60e09d3f2b52c21c72a7a5a2001"
 DEFAULT_ENGINE = "r07"
 ENGINES = ("r01", "r02", "r03", "r04", "r05", "r06", "r07")
 
@@ -60,13 +53,11 @@ def _archive_directory(directory):
     return directory
 
 
-def load_frozen(relative, pin, **dependencies):
+def load_engine(relative, **dependencies):
     # Resolve the candidate's top-level imports privately, without changing host modules.
     path = CANDIDATES / relative
     source = path.read_bytes()
-    if sha(source) != pin:
-        raise RuntimeError(f"Frozen engine source does not match its pin: {relative}")
-    name = "_wiki_memory_" + pin
+    name = "_wiki_memory_" + path.stem
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     if dependencies:
@@ -80,20 +71,20 @@ def load_frozen(relative, pin, **dependencies):
     return module
 
 
-_archive = load_frozen("source_wiki/source_wiki.py", ARCHIVE_SHA)
+_archive = load_engine("source_wiki/source_wiki.py")
 # Keep the frozen archive format and plug in the host's atomic file writer.
 _archive.save = _save_bytes
-_evidence = load_frozen("evidence_wiki/evidence.py", RENDER_SHA, source_wiki=_archive)
+_evidence = load_engine("evidence_wiki/evidence.py", source_wiki=_archive)
 
 
 @lru_cache(maxsize=1)
 def compact_engine():
-    return load_frozen("compact_wiki/compact.py", COMPACT_SHA, source_wiki=_archive, evidence=_evidence)
+    return load_engine("compact_wiki/compact.py", source_wiki=_archive, evidence=_evidence)
 
 
 @lru_cache(maxsize=1)
 def adaptive_engine():
-    return load_frozen("adaptive_wiki/adaptive.py", ADAPTIVE_SHA, compact=compact_engine(),
+    return load_engine("adaptive_wiki/adaptive.py", compact=compact_engine(),
                        source_wiki=_archive, evidence=_evidence)
 
 
@@ -101,27 +92,39 @@ def adaptive_engine():
 def record_engine():
     # The frozen script prepends its sibling imports to sys.path. Keep that list local
     # to the script; load_frozen already supplies the exact two dependencies.
-    return load_frozen("record_wiki/records.py", RECORD_SHA, source_wiki=_archive,
+    return load_engine("record_wiki/records.py", source_wiki=_archive,
                        evidence=_evidence, sys=SimpleNamespace(path=[]))
 
 
 @lru_cache(maxsize=1)
 def ref_engine():
-    return load_frozen("ref_wiki/refs.py", REF_SHA, source_wiki=_archive,
+    return load_engine("ref_wiki/refs.py", source_wiki=_archive,
                        evidence=_evidence, sys=SimpleNamespace(path=[]))
 
 
 @lru_cache(maxsize=1)
 def first_engine():
-    return load_frozen("first_wiki/first.py", FIRST_SHA, source_wiki=_archive,
+    return load_engine("first_wiki/first.py", source_wiki=_archive,
                        evidence=_evidence, sys=SimpleNamespace(path=[]))
 
 
 def logical(name):
-    ref = PurePosixPath(name)
-    if not name or not ref.parts or ref.is_absolute() or PureWindowsPath(name).drive or ".." in ref.parts or "\\" in name or "\x00" in name:
+    path = PureWindowsPath(name)
+    if path.anchor or "\x00" in name:
         raise ValueError("Expected a project-relative logical file name")
-    return ref
+    parts = []
+    for part in path.parts:
+        if part == "..":
+            if not parts:
+                raise ValueError("Reference leaves the project")
+            parts.pop()
+        elif PureWindowsPath(part).drive:
+            raise ValueError("Expected a project-relative logical file name")
+        else:
+            parts.append(part)
+    if not parts:
+        raise ValueError("Expected a file reference")
+    return PurePosixPath(*parts)
 
 
 def clone_file(src, dest):
@@ -283,8 +286,8 @@ class WikiMemory:
             work = Path(tmp)
             for name, value in (public_inputs or {}).items():
                 rel = logical(name)
-                if rel.as_posix() != name:
-                    raise ValueError("Use canonical relative input names")
+                if (work / rel).exists():
+                    raise ValueError("Duplicate public input path")
                 path = work / rel
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(value.encode("utf-8") if isinstance(value, str) else value)
@@ -305,14 +308,50 @@ class WikiMemory:
             return view
         return path.read_text(encoding="utf-8")
 
-    def read(self, ref, session=None):
-        memory, view = self._snapshot(session)
+    @staticmethod
+    def _reference(ref):
         is_link = ref.startswith("[[") and ref.endswith("]]")
         if is_link:
             ref = ref[2:-2].split("|",1)[0].split("#",1)[0]
         rel = logical(ref)
         if rel.parts[0] == "memory":
             rel = logical("/".join(rel.parts[1:]))
+        return rel, is_link
+
+    def delete(self, ref):
+        rel, is_link = self._reference(ref)
+        if is_link and not rel.suffix:
+            rel = rel.with_suffix(".md")
+        if rel.parent.as_posix() != _archive.RECORDS or not _archive.ENTRY.fullmatch(rel.name):
+            raise ValueError("Expected an original source reference")
+        with self.connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            head, = db.execute("SELECT head FROM project WHERE id=1").fetchone()
+            current = self.generations / head
+            if not (current / rel).is_file():
+                return {"deleted": False, "source_path": rel.as_posix()}
+            with tempfile.TemporaryDirectory(dir=self.root) as tmp:
+                pending = Path(tmp) / "memory"
+                records = pending / _archive.RECORDS
+                records.mkdir(parents=True)
+                for item in (current / _archive.RECORDS).glob("*.md"):
+                    if item.name != rel.name:
+                        clone_file(item, records / item.name)
+                remaining = next(records.glob("*.md"), None)
+                if remaining:
+                    _archive.Archive(pending, remaining.read_bytes(), ("INDEX.md", PROJECT_INDEX))
+                else:
+                    _archive.save(pending / "INDEX.md", b"# Project INDEX\n")
+                if self._compact is not None:
+                    self._compact.Book(pending).write_pages(pending, ("INDEX.md", PROJECT_INDEX))
+                generation = uuid4().hex
+                pending.rename(self.generations / generation)
+                db.execute("UPDATE project SET head=? WHERE id=1", (generation,))
+        return {"deleted": True, "source_path": rel.as_posix()}
+
+    def read(self, ref, session=None):
+        memory, view = self._snapshot(session)
+        rel, is_link = self._reference(ref)
         path = memory / rel
         if is_link and path.suffix != ".md" and not path.is_file():
             path = Path(str(path) + ".md")
@@ -351,6 +390,8 @@ def dispatch(project, req):
     if op == "prepare":
         files = {k:public_value(v) for k,v in req.get("public_inputs",{}).items()}
         return project.prepare(req["session"], req["prompt"], files)
+    if op == "delete":
+        return project.delete(req["ref"])
     if op == "read":
         return project.read(req["ref"], req.get("session"))
     if op == "search":

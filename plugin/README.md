@@ -42,13 +42,13 @@ full_source = wiki.read(receipt["source_path"], session="agent-a/task-2")
 
 Python 使用 `WikiMemory("/tmp/wiki-demo", "workshop", engine="r02")`，CLI 使用 `--engine r02`。显式 `r01` 沿用原 R01 数据路径。各引擎独立保存项目和会话，可在同一存储目录、相同项目键下并行试用。希望比较相同历史时，分别按原次序输入同一批已结束的观察。
 
-R02 直接调用提交 `e487dd68590041bad6c31808d64cb7de64b4e8f7` 的 `compact_wiki.Book`。除 R01 所需的四个运行时文件外，分发时再保留 `candidates/compact_wiki/compact.py`。R02 和 R03 使用这份源码并校验其哈希。写入回执对应生成阅读页后的原件、目录和索引。读者可打开 `[[briefs/history]]`、来源页 `[[briefs/S1]]`、先前输入页 `[[briefs/D1]]`，或沿链接读它们的原件。改名但字节相同的先前输入复用一份资料。
+R02 直接调用提交 `e487dd68590041bad6c31808d64cb7de64b4e8f7` 的 `compact_wiki.Book`。除 R01 所需的四个运行时文件外，分发时再保留 `candidates/compact_wiki/compact.py`。R02 和 R03 使用这份源码。写入回执对应生成阅读页后的原件、目录和索引。读者可打开 `[[briefs/history]]`、来源页 `[[briefs/S1]]`、先前输入页 `[[briefs/D1]]`，或沿链接读它们的原件。改名但字节相同的先前输入复用一份资料。
 
 在 R02 会话内，根 INDEX 和已经存在的项目 INDEX 别名同时显示该会话的视图，字面搜索也可命中两处。尚无项目 INDEX 别名的空库继续只列出根 INDEX。R02 的 `prepare` 额外返回冻结实现生成的 `coverage`。返回给宿主的 `index` 及 `index_sha256` 按模型实际可见的 UTF-8 文本计算。若完整观察保留了 CRLF 而宿主文本读取将其转为 LF，另有 `rendered_index_sha256` 用于与冻结实现写入的原始渲染字节对账。保存的原件与附件仍保留原字节。
 
 ### 选择 R03 自适应阅读视图
 
-Python 使用 `WikiMemory(store, project, engine="r03")`，CLI 用 `--engine r03`。加入发布的第六个运行时文件 `candidates/adaptive_wiki/adaptive.py`。该引擎按正式候选 tag `candidate/r03`（`0f29b3bf02742b8792b1ae7dd3d6eb89a4a45fe9`）固定代码哈希，直接复用 R01 归档与摘录、R02 的 `Book` 和 R03 的匹配、链接及呈现实现。
+Python 使用 `WikiMemory(store, project, engine="r03")`，CLI 用 `--engine r03`。加入发布的第六个运行时文件 `candidates/adaptive_wiki/adaptive.py`。该引擎按正式候选 tag `candidate/r03`（`0f29b3bf02742b8792b1ae7dd3d6eb89a4a45fe9`）记录实验版本，直接复用 R01 归档与摘录、R02 的 `Book` 和 R03 的匹配、链接及呈现实现。
 
 R03 始终按 R01 写入自己的原文库。在 `prepare` 时，如果超过 3000 个字符的某一份历史输入或独立观察具有同字节复用证据，就生成紧凑视图——相同内容至少出现在两个不同历史来源，或也出现在本次显式提供的工作文件。其余情况直接使用 R01 视图。返回字段 `branch` 为 `r01` 或 `shared_large_attachment`，`matched` 给出相应内容哈希、来源编号和是否与当前文件相同；紧凑分支还返回 `coverage`。
 
@@ -84,7 +84,7 @@ Python 使用 `WikiMemory(store, project, engine="r07")`，CLI 用 `--engine r07
 
 ### 持久化及可复核范围
 
-- R01 归档和视图排序直接加载仓库中的 `candidates/source_wiki/source_wiki.py` 与 `candidates/evidence_wiki/evidence.py`，启动时核对两者的 SHA-256。依据为候选提交 `055ffe8e02099ad8f0cfd43c73fde6290ec01115`。独立分发时保留目录相对位置，运行时只需 `plugin/__init__.py`、`plugin/wiki_memory.py` 和这两个冻结文件，使用 Python 3.9+ 与标准库 SQLite。
+- R01 归档和视图排序直接加载仓库中的 `candidates/source_wiki/source_wiki.py` 与 `candidates/evidence_wiki/evidence.py`。依据为候选提交 `055ffe8e02099ad8f0cfd43c73fde6290ec01115`。独立分发时保留目录相对位置，运行时只需 `plugin/__init__.py`、`plugin/wiki_memory.py` 和这两个冻结文件，使用 Python 3.9+ 与标准库 SQLite。
 - 原件、目录和持久索引均为普通 Markdown。每次新原件提交生成独立的项目快照；支持硬链接时重用未改文件，否则复制。项目局部 SQLite 记录已发布快照、会话视图，并串行化同一项目的写入。重复原字节沿用之前的快照。运行中断在发布前产生的临时/未引用快照不会成为当前项目；本实验入口不自动回收历史版本。
 - 每个会话基于自己的已发布快照。注入、读根 `INDEX.md` 以及搜索该文件都会看到同一个临时视图，磁盘上的索引保持持久正文。R01 会话中，项目 INDEX 别名仍显示持久正文。新来源不会在进行中会话的读写之间突然出现。显式读原件返回参考宿主的 UTF-8 文本视图；归档字节是否逐字一致可核对 ingest 回执的 SHA-256。
 - 这些接口覆盖上述引擎在冻结宿主中的归档和上下文呈现。其组成不包含全套产品操作、实时广播、多模态理解或自动选定生产版本。模型调用、提示注入时机与实际阅读选择由宿主负责。

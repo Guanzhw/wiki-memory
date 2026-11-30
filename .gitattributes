@@ -1,2 +1,2 @@
-# The plugin verifies its frozen candidate modules byte-for-byte on every OS.
+# Keep research source checkouts consistent across platforms.
 candidates/**/*.py text eol=lf

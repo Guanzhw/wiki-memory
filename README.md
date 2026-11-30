@@ -45,3 +45,5 @@ pi install --local "$WIKI/integrations/pi"
 项目内子目录和同一 Git 仓库的 worktree 默认共享记忆，独立克隆各自保存。非 Git 项目按宿主绑定的项目目录区分。要让多个克隆有意共享记忆，可以为它们设置相同的 `WIKI_MEMORY_PROJECT`。设置 `WIKI_MEMORY_STORE` 为同一个绝对目录可指定本地存储位置。如果已用 Python 示例写过记忆，把这两个变量分别设为当时的 `--project` 值和 `--store` 路径即可读回。默认使用当前用户的数据目录，不需要另行启动服务或为记忆引擎配置模型。
 
 宿主具体版本、索引何时重新注入、安装验证与卸载方式见 [OpenCode](integrations/opencode/README.md)、[Codex CLI](integrations/codex/README.md)、[Pi](integrations/pi/README.md)。引擎接口见 [Python 与 JSONL](plugin/README.md)，评测依据见 [七轮实验结果](RESULTS.md)。
+
+使用 `wiki_delete(ref)` 可以删除写入回执或索引链接指向的原始条目。当前项目和新准备的索引会移除它；已固定的旧会话快照保留当时的记录，刷新后生效。这是逻辑删除，历史文件仍保留。读写逻辑引用可以使用反斜杠以及库内的 `.`、`..`。

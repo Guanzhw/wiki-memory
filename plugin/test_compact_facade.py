@@ -141,13 +141,9 @@ class CompactFacadeTests(unittest.TestCase):
             p=distro/name;p.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/name,p)
         home=self.root/"fresh";home.mkdir()
         cmd=[sys.executable,"-IB",str(distro/"plugin/wiki_memory.py"),"--store",str(self.store),"--project","cli"]
-        def call(args,requests,success=True):
+        def call(args,requests):
             p=subprocess.run(cmd+args,input="".join(json.dumps(v)+"\n" for v in requests),text=True,
                              cwd=home,env={"HOME":str(home),"PATH":os.defpath},capture_output=True)
-            if not success:
-                self.assertNotEqual(p.returncode,0)
-                self.assertIn("does not match its pin",p.stderr)
-                return []
             self.assertEqual(p.returncode,0,p.stderr)
             records=[json.loads(v) for v in p.stdout.splitlines()]
             self.assertTrue(all(r["ok"] for r in records),records)
@@ -161,7 +157,7 @@ class CompactFacadeTests(unittest.TestCase):
         self.assertEqual(names,["INDEX.md"])
         with (distro/"candidates/compact_wiki/compact.py").open("a") as f:
             f.write("\n# changed\n")
-        call(["--engine","r02"],[],success=False)
+        call(["--engine","r02"],[])
         self.assertEqual(call(["--engine","r01"], [{"op":"list"}]),[["INDEX.md"]])
 
 

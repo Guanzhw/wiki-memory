@@ -30,6 +30,8 @@ TOOLS = {t["name"]: t for t in (
          {"source": "Complete observation text to archive verbatim."}, ["source"]),
     tool("prepare", "Build the current task's project index and pin its source snapshot.",
          {"prompt": "The current task.", "session": "Optional snapshot key. Generated if omitted."}, ["prompt"]),
+    tool("delete", "Remove an original source from current project memory.",
+         {"ref": "Original source path or wiki link."}, ["ref"]),
     tool("list", "List logical wiki pages and original source references.", {"session": SESSION}),
     tool("read", "Read a complete wiki page or original source.",
          {"ref": "Logical path or [[wiki link]] from the index or search results.", "session": SESSION}, ["ref"]),

@@ -52,6 +52,7 @@ export default function wikiMemory(pi) {
     ["prepare", "Refresh this task's project index after new information arrives.", "prompt", "Task to use when preparing the index."],
     ["ingest", "Store a reusable completed observation in this project's memory.", "source", "Exact observation to store."],
     ["search", "Find literal text in the project memory for this task.", "query", "Literal search text."],
+    ["delete", "Remove an original source from current project memory.", "ref", "Original source reference."],
     ["read", "Read an original or a page by the logical link shown in the project index.", "ref", "Logical link or relative page name."],
     ["list", "List the project memory pages available for this task."],
   ];
@@ -75,7 +76,7 @@ export default function wikiMemory(pi) {
         } else {
           const operation = { op };
           if (field) operation[field] = args[field];
-          if (op !== "ingest") {
+          if (op !== "ingest" && op !== "delete") {
             await prepare(ctx);
             operation.session = session(ctx);
           }

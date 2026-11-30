@@ -4,6 +4,7 @@ const tools = [
   ["ingest", "Save a completed project observation for future sessions.", "source"],
   ["prepare", "Refresh this session's project index for a task.", "prompt"],
   ["list", "List the logical wiki pages in the current snapshot."],
+  ["delete", "Remove an original source from current project memory.", "ref"],
   ["read", "Read a logical wiki page or original source from the current snapshot.", "ref"],
   ["search", "Find literal text in the current snapshot.", "query"],
 ];
@@ -43,7 +44,7 @@ function memory(python) {
       }
       const request = { op: name };
       if (field) request[field] = args[field];
-      if (name !== "ingest") {
+      if (name !== "ingest" && name !== "delete") {
         await prepare(directory, id, undefined, signal);
         request.session = `opencode:${id}`;
       }
@@ -70,7 +71,7 @@ export function createPlugin(python, loadV1Tool) {
       await host.tool.transform(editor => {
         for (const [name, description, field] of tools) {
           editor.add({
-            name: `wiki_${name}`, description, options: { codemode: false },
+            name: `wiki_${name}`, description,
             input: { type: "object", properties: field ? { [field]: { type: "string" } } : {}, required: field ? [field] : [], additionalProperties: false },
             async execute(input, ctx) {
               return { content: await wiki.execute(await directory(ctx.sessionID), ctx.sessionID, name, field, input, ctx.signal) };

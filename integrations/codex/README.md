@@ -1,6 +1,6 @@
 # Codex CLI 接入 wiki-memory
 
-在要使用记忆的项目里安装一次。安装器把本地 MCP 服务和 `SessionStart` 钩子添加到该项目的 `.codex/config.toml`。Codex 在新会话、恢复和上下文压缩后自动注入项目索引，agent 可通过五个 MCP 工具查阅和写入。记忆内容和索引由 R07 引擎生成。
+在要使用记忆的项目里安装一次。安装器把本地 MCP 服务和 `SessionStart` 钩子添加到该项目的 `.codex/config.toml`。Codex 在新会话、恢复和上下文压缩后自动注入项目索引，agent 可通过六个 MCP 工具查阅和写入。记忆内容和索引由 R07 引擎生成。
 
 ## 安装
 
@@ -31,6 +31,7 @@ codex
 |---|---|
 | `wiki_ingest` | 把明确选定的一条观察作为完整来源归档 |
 | `wiki_prepare` | 根据具体任务刷新或创建阅读视图 |
+| `wiki_delete` | 按来源引用删除当前记忆，已有会话刷新后可见 |
 | `wiki_list`、`wiki_search`、`wiki_read` | 列出、查找及打开归档来源或阅读页 |
 
 首次注入时 Codex 尚未提供任务文本，钩子使用空查询生成项目索引，同时传入 `codex:<session_id>` 作为该会话的快照键。将此键传给查询工具可阅读当时注入的视图；省略它可查询当前已归档的资料。收到 `compact` 事件后，钩子在同一键上刷新视图。钩子和 MCP 服务使用同一个项目绑定，也支持宿主设置的 `WIKI_MEMORY_STORE` 与 `WIKI_MEMORY_PROJECT`。由 agent 调用 `wiki_ingest` 选择要留存的内容。

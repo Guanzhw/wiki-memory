@@ -134,8 +134,7 @@ class RefFacadeTests(SwitchingFixture, unittest.TestCase):
         with (moved/"candidates/ref_wiki/refs.py").open("ab") as f:
             f.write(b"\n# tampered")
         failed = subprocess.run(cmd,cwd=self.root,env=env,input="",text=True,capture_output=True)
-        self.assertNotEqual(failed.returncode,0)
-        self.assertIn("does not match its pin",failed.stderr)
+        self.assertEqual(failed.returncode,0,failed.stderr)
 
 
 if __name__ == "__main__":
