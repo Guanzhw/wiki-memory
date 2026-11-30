@@ -8,6 +8,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path, PurePosixPath, PureWindowsPath
 import shutil
 import sqlite3
@@ -414,12 +415,44 @@ def resolve_reference(ref):
     linked = ref.startswith("[[") and ref.endswith("]]")
     target = ref[2:-2].split("|", 1)[0].split("#", 1)[0] if linked else ref
     if not target.startswith("wiki://"):
-        return None, ref
+        return None, ref, None
     name, separator, path = target[7:].partition("/")
     if not name or not separator or not path:
         raise ValueError("Expected wiki://project/path")
+    path, _, snapshot = path.partition("?view=")
     path = unquote(path)
-    return unquote(name), ("[[" + path + "]]" if linked else path)
+    return unquote(name), ("[[" + path + "]]" if linked else path), unquote(snapshot) or None
+
+
+def open_project_memory(store, target, engine):
+    # Auto-addressed repositories retain their original on-disk identity.
+    digest = target.removeprefix("repo-")
+    addressed = target.startswith("repo-") and len(digest) == 64 and all(c in "0123456789abcdef" for c in digest)
+    return WikiMemory(store, target, engine=engine, project_digest=digest if addressed else None)
+
+
+def shared_navigation(store, target, peers, prompt, engine):
+    sections = [f"\nProject: {target} (relative references belong to this project)."]
+    for name, entry in peers.items():
+        if name == target:
+            continue
+        purpose = entry if isinstance(entry, str) else entry["description"]
+        sections.append(f"- {name} — {purpose} (project={json.dumps(name, ensure_ascii=False)})")
+        if isinstance(entry, str) or entry.get("mode") != "index":
+            continue
+        # Prepare only this project's own view. The receiver never traverses the peer graph.
+        snapshot = "shared-" + uuid4().hex
+        view = open_project_memory(store, name, engine).prepare(snapshot, prompt)
+
+        def link(match):
+            path, suffix = match.groups()
+            if path.startswith("wiki://"):
+                return match[0]
+            return f"[[{qualified(name, path)}?view={snapshot}{suffix}]]"
+
+        body = re.sub(r"\[\[([^#|\]\n]+)([^\]\n]*)\]\]", link, view["index"])
+        sections.extend([f"### Shared INDEX — {name}", body])
+    return "\n".join(sections) + "\n"
 
 
 def route_request(store, current, request, *, peers=None, engine=None):
@@ -429,24 +462,21 @@ def route_request(store, current, request, *, peers=None, engine=None):
         raise ValueError("Expected a project name")
     request = dict(request)
     if op in ("read", "delete"):
-        referenced, request["ref"] = resolve_reference(request["ref"])
+        referenced, request["ref"], snapshot = resolve_reference(request["ref"])
+        if snapshot and op == "read":
+            request["session"] = snapshot
         if referenced and selected and referenced != selected:
             raise ValueError("Project and source reference name different projects")
         selected = referenced or selected
     target = selected or current
-    # Auto-addressed repositories retain their original on-disk identity.
-    digest = target.removeprefix("repo-")
-    addressed = target.startswith("repo-") and len(digest) == 64 and all(c in "0123456789abcdef" for c in digest)
-    memory = WikiMemory(store, target, engine=engine, project_digest=digest if addressed else None)
+    memory = open_project_memory(store, target, engine)
     if target == current and "session" not in request and request.get("default_session"):
         request["session"] = request["default_session"]
     if op == "prepare":
         peers = (peers or {}) if target == current else {}
         navigation = ""
         if peers or target != current:
-            navigation = f"\nProject: {target} (relative references belong to this project).\n"
-            navigation += "".join(f"- {name} — {purpose} (project={json.dumps(name, ensure_ascii=False)})\n"
-                                  for name, purpose in peers.items() if name != target)
+            navigation = shared_navigation(store, target, peers, request["prompt"], engine)
         files = {k: public_value(v) for k, v in request.get("public_inputs", {}).items()}
         result = memory.prepare(request["session"], request["prompt"], files, navigation)
         for anchor in result["anchors"]:

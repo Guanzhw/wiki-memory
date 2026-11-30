@@ -1,5 +1,6 @@
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -77,6 +78,37 @@ class HostBridgeTest(unittest.TestCase):
         call(web, "delete", ref=shared["source_ref"])
         self.assertEqual(call(self.project, "search", project="payments", query="idempotency"), [])
         self.assertIn(shared["source_ref"], call(web, "list", project="payments", session="pinned"))
+
+    def test_mutual_index_and_local_writes(self):
+        peer = self.root / "peer"
+        peer.mkdir()
+        config = ".wiki-memory.json"
+        for directory, target in [(self.project, "payments"), (peer, "web")]:
+            (directory / config).write_text(json.dumps({"shared_projects": {
+                target: {"description": "shared protocol", "mode": "index"},
+                "archive": "historical notes"}}))
+
+        def call(directory, name, op, **args):
+            response, = self.call(directory, {"op": op, **args}, WIKI_MEMORY_PROJECT=name)
+            self.assertTrue(response["ok"], response)
+            return response["result"]
+
+        local = call(self.project, "web", "ingest", source="mock gateway")
+        shared = call(peer, "payments", "ingest", source="repeat with same key")
+        for directory, name, other, text in [(peer, "payments", "web", "mock gateway"),
+                                             (self.project, "web", "payments", "repeat with same key")]:
+            view = call(directory, name, "prepare", session="s", prompt="routing")["index"]
+            self.assertEqual(view.count("### Shared INDEX"), 1)
+            self.assertIn(text, view)
+            links = re.findall(r"\[\[wiki://[^\]]+\]\]", view)
+            original, = [link for link in links if "/originals/" in link]
+            self.assertTrue(original.startswith("[[wiki://" + other + "/"))
+            self.assertEqual(call(directory, name, "read", ref=original), text)
+        call(peer, "payments", "delete", ref=shared["source_ref"])
+        self.assertEqual(call(self.project, "web", "read", ref=original), "repeat with same key")
+        refreshed = call(self.project, "web", "prepare", session="s", prompt="routing")["index"]
+        self.assertNotIn("repeat with same key", refreshed)
+        self.assertEqual(call(self.project, "web", "read", ref=local["source_ref"]), "mock gateway")
 
     def test_linked_git_worktrees_share_memory(self):
         subprocess.run(["git", "init", "-q", str(self.project)], check=True)

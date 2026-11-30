@@ -1,0 +1,6 @@
+{"mode": "link", "stage": "c482606fb3e74a199bb6849dacc1edbb", "answer": "ink-74", "index_characters": 399, "case": 0, "correct": true, "requests": 2, "tokens": 10460}
+{"mode": "index", "stage": "9357ff753ef641e98dbab3a93c0f8aa1", "answer": "ink-74", "index_characters": 821, "case": 0, "correct": true, "requests": 2, "tokens": 10679}
+{"mode": "index", "stage": "0fcb3fb7c42a49e4ab3c0a12f88c5828", "answer": "mist-92", "index_characters": 821, "case": 1, "correct": true, "requests": 2, "tokens": 10913}
+{"mode": "link", "stage": "99beed513ea74cd5810e55a13afbdd17", "answer": "mist-92", "index_characters": 399, "case": 1, "correct": true, "requests": 2, "tokens": 10547}
+{"mode": "link", "stage": "b662d585738647d4a773c237a08f4536", "answer": "pearl-36", "index_characters": 399, "case": 2, "correct": true, "requests": 2, "tokens": 10407}
+{"mode": "index", "stage": "66dd366185e74ce1a4c8ba7c3f9a4bac", "answer": "pearl-36", "index_characters": 824, "case": 2, "correct": true, "requests": 2, "tokens": 10854}

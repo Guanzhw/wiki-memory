@@ -191,6 +191,8 @@ class CodexIntegration(unittest.TestCase):
             writer = app.request('thread/start', {'cwd':str(project)})['thread']['id']
             old = 'Bench sensor AMBER-419 is ready.'
             new = 'Copper relay B711 was replaced.'
+            (project / '.wiki-memory.json').write_text(json.dumps({'shared_projects': {
+                'payments': {'description': 'Refund protocol', 'mode': 'index'}}}))
             shared = app.tool(writer, 'wiki_ingest', project='payments', source='shared refund policy')
             self.assertEqual('shared refund policy', app.tool(writer, 'wiki_read', ref=shared['source_ref']))
             receipt = app.tool(writer, 'wiki_ingest', source=old)
@@ -198,6 +200,8 @@ class CodexIntegration(unittest.TestCase):
             self.assertNotEqual(writer, reader)
             app.turn(reader)
             index, = prompts[-1]
+            self.assertIn("shared refund policy", index)
+            self.assertIn("wiki://payments/", index)
             self.assertIn(old, index)
             self.assertNotIn(new, index)
             session = 'codex:' + reader
@@ -207,10 +211,12 @@ class CodexIntegration(unittest.TestCase):
             self.assertIn(old, app.tool(reader, 'wiki_read', ref=receipt['source_path'], session=session))
             app.tool(writer, 'wiki_ingest', source=new)
             self.assertFalse(app.tool(reader, 'wiki_search', query='B711', session=session))
+            app.tool(writer, 'wiki_ingest', project='payments', source='Shared revision V82.')
             app.request('thread/compact/start', {'threadId':reader})
             app.wait_for_turn()
             app.turn(reader)
             self.assertIn(new, prompts[-1][-1])
+            self.assertIn("Shared revision V82.", prompts[-1][-1])
             self.assertTrue(app.tool(reader, 'wiki_search', query='B711', session=session))
 
             marker = 'Turn-level marker: ' + uuid4().hex

@@ -54,9 +54,13 @@ def shared_projects(directory):
         config = root / ".wiki-memory.json"
         if config.is_file():
             links = json.loads(config.read_text(encoding="utf-8")).get("shared_projects", {})
-            if not isinstance(links, dict) or not all(isinstance(k, str) and k and isinstance(v, str)
-                                                      for k, v in links.items()):
-                raise ValueError("shared_projects must map project names to descriptions")
+            if not isinstance(links, dict):
+                raise ValueError("Expected a shared_projects object")
+            for name, entry in links.items():
+                if not name or not (isinstance(entry, str) or
+                                    isinstance(entry, dict) and isinstance(entry.get("description"), str)
+                                    and entry.get("mode", "link") in ("link", "index")):
+                    raise ValueError("Expected a project description or {description, mode: link|index}")
             return links
         if (root / ".git").exists():
             break

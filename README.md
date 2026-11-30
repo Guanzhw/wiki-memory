@@ -64,3 +64,11 @@ pi install --local "$WIKI/integrations/pi"
 - 六个工具都接受可选的 `project`。显式选择项目的 list、search 返回带项目的引用；原有相对路径仍可在来源项目内使用。需要固定共享视图时，使用 `wiki_prepare(project=..., prompt=...)` 返回的 `session` 调用同项目的 read、list 或 search。直接跨项目读取默认打开最新版本。
 
 `WIKI_MEMORY_PROJECT` 仍可设置当前项目的名字。默认按仓库定位的项目使用 `repo-` 加 64 位十六进制摘要作为可转发的逻辑地址；该格式保留给仓库地址。
+
+若希望 agent 开始任务时直接看到共享 INDEX，可由接收方逐项配置：
+
+```json
+{"shared_projects":{"payments":{"description":"支付协议、退款约定","mode":"index"},"observability":"跨服务追踪字段"}}
+```
+
+字符串和 `mode: "link"` 保留导航。设为 `index` 后，首次注入及压缩后刷新会附上 payments 自己的任务索引，链接指向当次共享视图。双方分别配置即可互相注入，仅展开直接配置的一层。默认写入仍归当前项目。
