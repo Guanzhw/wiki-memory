@@ -146,8 +146,8 @@ class AdaptiveFacadeTests(SwitchingFixture, unittest.TestCase):
 
     def test_minimal_relocated_host_no_codex_or_workspace_imports(self):
         base=self.root/"relocated"
-        for f in ["plugin/wiki_memory.py","plugin/__init__.py","candidates/adaptive_wiki/adaptive.py",
-                  "candidates/compact_wiki/compact.py","candidates/evidence_wiki/evidence.py","candidates/source_wiki/source_wiki.py"]:
+        for f in ["plugin/wiki_memory.py","plugin/__init__.py","plugin/engines/adaptive.py",
+                  "plugin/engines/compact.py","plugin/engines/evidence.py","plugin/engines/source_wiki.py"]:
             p=base/f;p.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/f,p)
         cwd=self.root/"clean";cwd.mkdir()
         cmd=[sys.executable,"-IB",str(base/"plugin/wiki_memory.py"),"--store",str(self.store),"--project","relocated","--engine","r03"]
@@ -163,7 +163,7 @@ class AdaptiveFacadeTests(SwitchingFixture, unittest.TestCase):
         self.assertEqual([plain["branch"],shared["branch"]],["r01","shared_large_attachment"])
         value,=call([{"op":"read","session":"t","ref":"[[briefs/D1]]"}])
         self.assertIn("Exact earlier input:",value)
-        with (base/"candidates/adaptive_wiki/adaptive.py").open("a") as f:f.write("\n# changed")
+        with (base/"plugin/engines/adaptive.py").open("a") as f:f.write("\n# changed")
         bad=subprocess.run(cmd,input="",capture_output=True,text=True,env={"HOME":str(cwd),"PATH":os.defpath},cwd=cwd)
         self.assertEqual(bad.returncode,0,bad.stderr)
 

@@ -97,8 +97,8 @@ class RecordFacadeTests(SwitchingFixture, unittest.TestCase):
         pin = "9bec5c26a4a18b2dada8403bed0f2dfc27d03b36407405ce93d6d0d6805887a2"
         self.assertEqual(hashlib.sha256((ROOT/"candidates/record_wiki/adapter.py").read_bytes()).hexdigest(), pin)
         moved = self.root / "package"
-        for f in ("plugin/__init__.py","plugin/wiki_memory.py","candidates/record_wiki/records.py",
-                  "candidates/evidence_wiki/evidence.py","candidates/source_wiki/source_wiki.py"):
+        for f in ("plugin/__init__.py","plugin/wiki_memory.py","plugin/engines/records.py",
+                  "plugin/engines/evidence.py","plugin/engines/source_wiki.py"):
             target = moved / f
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / f, target)
@@ -113,7 +113,7 @@ class RecordFacadeTests(SwitchingFixture, unittest.TestCase):
         got = subprocess.run(cmd,input='{"op":"read","ref":"[[records/S1]]","session":"reader"}\n',
                              cwd=self.root,env=env,check=True,text=True,capture_output=True)
         self.assertIn("An independent source",json.loads(got.stdout)["result"])
-        with (moved/"candidates/record_wiki/records.py").open("ab") as f:
+        with (moved/"plugin/engines/records.py").open("ab") as f:
             f.write(b"\n# changed after packaging")
         invalid = subprocess.run(cmd,cwd=self.root,env=env,text=True,input="",capture_output=True)
         self.assertEqual(invalid.returncode,0,invalid.stderr)

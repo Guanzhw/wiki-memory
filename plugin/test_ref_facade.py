@@ -119,8 +119,8 @@ class RefFacadeTests(SwitchingFixture, unittest.TestCase):
         self.assertEqual(digest((ROOT/"candidates/ref_wiki/adapter.py").read_bytes()),
                          "4351663a4d2249ca84a1f195b80eb33721091c2386229f227e3aded03ee56aff")
         moved = self.root / "package"
-        for name in ("plugin/__init__.py","plugin/wiki_memory.py","candidates/ref_wiki/refs.py",
-                     "candidates/evidence_wiki/evidence.py","candidates/source_wiki/source_wiki.py"):
+        for name in ("plugin/__init__.py","plugin/wiki_memory.py","plugin/engines/refs.py",
+                     "plugin/engines/evidence.py","plugin/engines/source_wiki.py"):
             path = moved / name
             path.parent.mkdir(parents=True,exist_ok=True)
             shutil.copyfile(ROOT/name,path)
@@ -131,7 +131,7 @@ class RefFacadeTests(SwitchingFixture, unittest.TestCase):
         result = subprocess.run(cmd,cwd=self.root,env=env,input=json.dumps(request)+"\n",
                                 text=True,capture_output=True,check=True)
         self.assertEqual(json.loads(result.stdout)["result"],self.wiki.read("INDEX.md","ambiguous"))
-        with (moved/"candidates/ref_wiki/refs.py").open("ab") as f:
+        with (moved/"plugin/engines/refs.py").open("ab") as f:
             f.write(b"\n# tampered")
         failed = subprocess.run(cmd,cwd=self.root,env=env,input="",text=True,capture_output=True)
         self.assertEqual(failed.returncode,0,failed.stderr)

@@ -18,7 +18,7 @@ from types import SimpleNamespace
 from urllib.parse import quote, unquote
 from uuid import uuid4
 
-CANDIDATES = Path(__file__).resolve().parents[1] / "candidates"
+ENGINES_DIR = Path(__file__).resolve().parent / "engines"
 PROJECT_INDEX = "10-Projects/evaluation/INDEX.md"
 DEFAULT_ENGINE = "r07"
 ENGINES = ("r01", "r02", "r03", "r04", "r05", "r06", "r07")
@@ -57,7 +57,7 @@ def _archive_directory(directory):
 
 def load_engine(relative, **dependencies):
     # Resolve the candidate's top-level imports privately, without changing host modules.
-    path = CANDIDATES / relative
+    path = ENGINES_DIR / relative
     source = path.read_bytes()
     name = "_wiki_memory_" + path.stem
     spec = importlib.util.spec_from_file_location(name, path)
@@ -73,20 +73,20 @@ def load_engine(relative, **dependencies):
     return module
 
 
-_archive = load_engine("source_wiki/source_wiki.py")
+_archive = load_engine("source_wiki.py")
 # Keep the frozen archive format and plug in the host's atomic file writer.
 _archive.save = _save_bytes
-_evidence = load_engine("evidence_wiki/evidence.py", source_wiki=_archive)
+_evidence = load_engine("evidence.py", source_wiki=_archive)
 
 
 @lru_cache(maxsize=1)
 def compact_engine():
-    return load_engine("compact_wiki/compact.py", source_wiki=_archive, evidence=_evidence)
+    return load_engine("compact.py", source_wiki=_archive, evidence=_evidence)
 
 
 @lru_cache(maxsize=1)
 def adaptive_engine():
-    return load_engine("adaptive_wiki/adaptive.py", compact=compact_engine(),
+    return load_engine("adaptive.py", compact=compact_engine(),
                        source_wiki=_archive, evidence=_evidence)
 
 
@@ -94,19 +94,19 @@ def adaptive_engine():
 def record_engine():
     # The frozen script prepends its sibling imports to sys.path. Keep that list local
     # to the script; load_frozen already supplies the exact two dependencies.
-    return load_engine("record_wiki/records.py", source_wiki=_archive,
+    return load_engine("records.py", source_wiki=_archive,
                        evidence=_evidence, sys=SimpleNamespace(path=[]))
 
 
 @lru_cache(maxsize=1)
 def ref_engine():
-    return load_engine("ref_wiki/refs.py", source_wiki=_archive,
+    return load_engine("refs.py", source_wiki=_archive,
                        evidence=_evidence, sys=SimpleNamespace(path=[]))
 
 
 @lru_cache(maxsize=1)
 def first_engine():
-    return load_engine("first_wiki/first.py", source_wiki=_archive,
+    return load_engine("first.py", source_wiki=_archive,
                        evidence=_evidence, sys=SimpleNamespace(path=[]))
 
 

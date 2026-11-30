@@ -136,8 +136,8 @@ class CompactFacadeTests(unittest.TestCase):
 
     def test_relocated_cli_r02_and_r01_independently(self):
         distro=self.root/"portable"
-        for name in ("plugin/wiki_memory.py","plugin/__init__.py","candidates/compact_wiki/compact.py",
-                     "candidates/source_wiki/source_wiki.py","candidates/evidence_wiki/evidence.py"):
+        for name in ("plugin/wiki_memory.py","plugin/__init__.py","plugin/engines/compact.py",
+                     "plugin/engines/source_wiki.py","plugin/engines/evidence.py"):
             p=distro/name;p.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/name,p)
         home=self.root/"fresh";home.mkdir()
         cmd=[sys.executable,"-IB",str(distro/"plugin/wiki_memory.py"),"--store",str(self.store),"--project","cli"]
@@ -155,7 +155,7 @@ class CompactFacadeTests(unittest.TestCase):
         self.assertIn("coverage",view);self.assertIn("old.csv",source)
         names,=call(["--engine","r01"], [{"op":"list"}])
         self.assertEqual(names,["INDEX.md"])
-        with (distro/"candidates/compact_wiki/compact.py").open("a") as f:
+        with (distro/"plugin/engines/compact.py").open("a") as f:
             f.write("\n# changed\n")
         call(["--engine","r02"],[])
         self.assertEqual(call(["--engine","r01"], [{"op":"list"}]),[["INDEX.md"]])

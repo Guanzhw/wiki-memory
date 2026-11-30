@@ -131,8 +131,8 @@ class FacadeTests(unittest.TestCase):
 
     def test_relocated_stdio_binary_input_api_equivalence_and_pins(self):
         deployed=self.root/"relocated"
-        for file in ["plugin/wiki_memory.py","plugin/__init__.py","candidates/source_wiki/source_wiki.py",
-                     "candidates/evidence_wiki/evidence.py"]:
+        for file in ["plugin/wiki_memory.py","plugin/__init__.py","plugin/engines/source_wiki.py",
+                     "plugin/engines/evidence.py"]:
             tgt=deployed/file;tgt.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/file,tgt)
         command=[sys.executable,"-IB",str(deployed/"plugin/wiki_memory.py"),"--store",str(self.store),"--project","cli","--engine","r01"]
         scratch=self.root/"empty-home";scratch.mkdir()
@@ -150,7 +150,7 @@ class FacadeTests(unittest.TestCase):
         direct=WikiMemory(self.store,"cli",engine="r01")
         self.assertEqual(view["index"],direct.read("INDEX.md","clipboard"))
         self.assertEqual(exchange([{"op":"search","session":"clipboard","query":"铜"}])[0],direct.search("铜","clipboard"))
-        with (deployed/"candidates/evidence_wiki/evidence.py").open("a") as f:
+        with (deployed/"plugin/engines/evidence.py").open("a") as f:
             f.write("\n# changed\n")
         bad=subprocess.run(command,input="",capture_output=True,text=True,env=env,cwd=scratch)
         self.assertEqual(bad.returncode,0,bad.stderr)

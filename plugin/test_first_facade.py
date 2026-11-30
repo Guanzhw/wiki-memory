@@ -156,9 +156,9 @@ class FirstFacadeTests(SwitchingFixture, unittest.TestCase):
         self.assertEqual(hashlib.sha256((ROOT/"candidates/first_wiki/adapter.py").read_bytes()).hexdigest(),
                          "4417ebc4b08a6b043ff063dddc7bcf66ab838a9254b6e5d8e040dc9aa7883eb4")
         base = self.root / "relocated"
-        for name in ("plugin/wiki_memory.py", "plugin/__init__.py", "candidates/first_wiki/first.py",
-                     "candidates/adaptive_wiki/adaptive.py", "candidates/compact_wiki/compact.py",
-                     "candidates/evidence_wiki/evidence.py", "candidates/source_wiki/source_wiki.py"):
+        for name in ("plugin/wiki_memory.py", "plugin/__init__.py", "plugin/engines/first.py",
+                     "plugin/engines/adaptive.py", "plugin/engines/compact.py",
+                     "plugin/engines/evidence.py", "plugin/engines/source_wiki.py"):
             target = base/name
             target.parent.mkdir(parents=True,exist_ok=True)
             shutil.copyfile(ROOT/name,target)
@@ -169,7 +169,7 @@ class FirstFacadeTests(SwitchingFixture, unittest.TestCase):
         returned = subprocess.run(cmd,cwd=self.root,env=env,input=json.dumps(req)+"\n",
                                   text=True,capture_output=True,check=True)
         self.assertEqual(json.loads(returned.stdout)["result"],before["index"])
-        with (base/"candidates/first_wiki/first.py").open("ab") as f:
+        with (base/"plugin/engines/first.py").open("ab") as f:
             f.write(b"\n# edited")
         invalid = subprocess.run(cmd,cwd=self.root,env=env,text=True,input="",capture_output=True)
         self.assertEqual(invalid.returncode,0,invalid.stderr)
