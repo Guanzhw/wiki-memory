@@ -18,7 +18,7 @@ def tool(name, description, fields, required=()):
         "description": description,
         "inputSchema": {
             "type": "object",
-            "properties": {k: {"type": "string", "description": v} for k, v in fields.items()},
+            "properties": {k: {"type": "string", "description": v} for k, v in {**fields, "project": "Optional project name. Defaults to the current project."}.items()},
             "required": list(required),
             "additionalProperties": False,
         },

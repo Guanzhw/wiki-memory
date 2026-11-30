@@ -191,6 +191,8 @@ class CodexIntegration(unittest.TestCase):
             writer = app.request('thread/start', {'cwd':str(project)})['thread']['id']
             old = 'Bench sensor AMBER-419 is ready.'
             new = 'Copper relay B711 was replaced.'
+            shared = app.tool(writer, 'wiki_ingest', project='payments', source='shared refund policy')
+            self.assertEqual('shared refund policy', app.tool(writer, 'wiki_read', ref=shared['source_ref']))
             receipt = app.tool(writer, 'wiki_ingest', source=old)
             reader = app.request('thread/start', {'cwd':str(project)})['thread']['id']
             self.assertNotEqual(writer, reader)

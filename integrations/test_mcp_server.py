@@ -58,7 +58,8 @@ class StdioTests(unittest.TestCase):
             self.assertEqual(by_id[2]["result"], {})
             self.assertEqual({t["name"] for t in by_id[3]["result"]["tools"]}, TOOLS)
             self.assertEqual(by_id[4]["error"]["code"], -32602)
-            for number in (5, 6, 9):
+            self.assertIn("wiki://other/", by_id[6]["result"]["content"][0]["text"])
+            for number in (5, 9):
                 self.assertTrue(by_id[number]["result"]["isError"])
             self.assertFalse(by_id[7]["result"]["isError"])
             self.assertIn("茶杯标为蓝色。", by_id[8]["result"]["content"][0]["text"])

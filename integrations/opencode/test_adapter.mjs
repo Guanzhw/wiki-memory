@@ -34,7 +34,7 @@ async function host(version, directory) {
     execute = async (name, args) => (await tools[name].execute(args, { sessionID: id })).content;
     compact = () => hooks.compaction({ sessionID: id });
   } else {
-    const tool = Object.assign(spec => spec, { schema: { string: () => ({}) } });
+    const tool = Object.assign(spec => spec, { schema: { string: () => ({ optional: () => ({}) }) } });
     const hooks = await createPlugin(python, async () => tool).server({ directory });
     const message = { info: { sessionID: id, id: "m", role: "user" }, parts: [{ type: "text", text: "Which marker?" }] };
     index = async () => {
@@ -84,6 +84,9 @@ test("OpenCode installers and per-turn snapshots", async t => {
     assert.ok((await api.index()).includes(note));
     assert.ok((await api.execute("wiki_read", { ref: stored.source_path })).includes(note));
     assert.ok(JSON.parse(await api.execute("wiki_list", {})).includes(stored.source_path));
+    const shared = JSON.parse(await api.execute("wiki_ingest", { project: "payments", source: "shared policy" }));
+    assert.equal(await api.execute("wiki_read", { ref: shared.source_ref }), "shared policy");
+    assert.ok(JSON.parse(await api.execute("wiki_list", { project: "payments" })).includes(shared.source_ref));
     const view = JSON.parse(await api.execute("wiki_prepare", { prompt: "Which orchid?" }));
     assert.equal(view.index_sha256.length, 64);
   }

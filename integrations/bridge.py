@@ -1,6 +1,7 @@
 """Run the same project memory engine from a local agent host or an MCP client."""
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -8,7 +9,7 @@ import sqlite3
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from plugin.wiki_memory import WikiMemory, dispatch
+from plugin.wiki_memory import route_request
 
 
 def store_path():
@@ -47,6 +48,21 @@ def project_key(project_dir):
     return os.path.normcase(str(directory))
 
 
+def shared_projects(directory):
+    directory = Path(directory).resolve()
+    for root in (directory, *directory.parents):
+        config = root / ".wiki-memory.json"
+        if config.is_file():
+            links = json.loads(config.read_text(encoding="utf-8")).get("shared_projects", {})
+            if not isinstance(links, dict) or not all(isinstance(k, str) and k and isinstance(v, str)
+                                                      for k, v in links.items()):
+                raise ValueError("shared_projects must map project names to descriptions")
+            return links
+        if (root / ".git").exists():
+            break
+    return {}
+
+
 def run_request(project_dir, request):
     if not isinstance(request, dict):
         raise ValueError("Expected a JSON object")
@@ -56,8 +72,10 @@ def run_request(project_dir, request):
         raise ValueError(f"Expected text for {string_arg}")
     if "public_inputs" in request and not isinstance(request["public_inputs"], dict):
         raise ValueError("Expected an object for public_inputs")
-    memory = WikiMemory(store_path(), project_key(project_dir))
-    return dispatch(memory, request)
+    key = project_key(project_dir)
+    current = os.environ.get("WIKI_MEMORY_PROJECT") or "repo-" + hashlib.sha256(key.encode()).hexdigest()
+    peers = shared_projects(project_dir) if op == "prepare" else {}
+    return route_request(store_path(), current, request, peers=peers)
 
 
 def main():

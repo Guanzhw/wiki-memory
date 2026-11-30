@@ -47,3 +47,20 @@ pi install --local "$WIKI/integrations/pi"
 宿主具体版本、索引何时重新注入、安装验证与卸载方式见 [OpenCode](integrations/opencode/README.md)、[Codex CLI](integrations/codex/README.md)、[Pi](integrations/pi/README.md)。引擎接口见 [Python 与 JSONL](plugin/README.md)，评测依据见 [七轮实验结果](RESULTS.md)。
 
 使用 `wiki_delete(ref)` 可以删除写入回执或索引链接指向的原始条目。当前项目和新准备的索引会移除它；已固定的旧会话快照保留当时的记录，刷新后生效。这是逻辑删除，历史文件仍保留。读写逻辑引用可以使用反斜杠以及库内的 `.`、`..`。
+
+### 子项目与共享记忆
+
+在需要参与协作的仓库根目录放置 `.wiki-memory.json`。例如在 api 和 web 仓库各放一份：
+
+```json
+{"shared_projects":{"payments":"支付协议、退款语义和跨服务约定","observability":"跨服务追踪字段"}}
+```
+
+三个宿主在会话开始和压缩后的索引里注入项目名和用途。当前项目的来源仍留在原库；共享项目的正文按需读取。多个仓库需使用同一个本地 wiki-memory 存储。导航可以列多个项目，也可手动指定其他已知项目。
+
+- `wiki_ingest(source="本地复现先启动 mock 网关")` 写入当前项目。
+- `wiki_ingest(project="payments", source="退款重试复用同一个幂等键")` 写入共享库，回执的 `source_ref` 可直接保存或转发。
+- 在 web 中调用 `wiki_search(project="payments", query="幂等键")`，再把结果的 `wiki://…` 引用传给 `wiki_read(ref=...)`。删除同样支持完整引用。
+- 六个工具都接受可选的 `project`。显式选择项目的 list、search 返回带项目的引用；原有相对路径仍可在来源项目内使用。需要固定共享视图时，使用 `wiki_prepare(project=..., prompt=...)` 返回的 `session` 调用同项目的 read、list 或 search。直接跨项目读取默认打开最新版本。
+
+`WIKI_MEMORY_PROJECT` 仍可设置当前项目的名字。默认按仓库定位的项目使用 `repo-` 加 64 位十六进制摘要作为可转发的逻辑地址；该格式保留给仓库地址。

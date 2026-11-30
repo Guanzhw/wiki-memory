@@ -47,6 +47,37 @@ class HostBridgeTest(unittest.TestCase):
         other.mkdir()
         self.assertEqual(self.call(other, {"op": "search", "query": "8317"})[0]["result"], [])
 
+    def test_shared_navigation_and_portable_sources(self):
+        web = self.root / "web"
+        web.mkdir()
+        for repo in (self.project, web):
+            subprocess.run(["git", "init", "-q", str(repo)], check=True)
+            (repo / ".wiki-memory.json").write_text(json.dumps({"shared_projects": {
+                "payments": "退款约定", "observability": "追踪字段"}}), encoding="utf-8")
+
+        def call(repo, op, **args):
+            reply, = self.call(repo, {"op": op, **args})
+            self.assertTrue(reply["ok"], reply)
+            return reply["result"]
+
+        local = call(self.project, "ingest", source="start mock gateway")
+        shared = call(self.project, "ingest", project="payments", source="reuse the idempotency key")
+        nested = web / "src"
+        nested.mkdir()
+        view = call(nested, "prepare", prompt="", session="web")
+        for text in ("payments", "退款约定", "observability", "追踪字段"):
+            self.assertIn(text, view["index"])
+        self.assertNotIn("idempotency", view["index"])
+        self.assertEqual(call(web, "search", query="mock gateway"), [])
+        hits = call(web, "search", query="idempotency", project="payments", default_session="web")
+        self.assertIn(shared["source_ref"], [row[0] for row in hits])
+        self.assertEqual(call(web, "read", ref=shared["source_ref"], default_session="web"), "reuse the idempotency key")
+        self.assertEqual(call(web, "read", ref=local["source_ref"]), "start mock gateway")
+        call(web, "prepare", project="payments", session="pinned", prompt="")
+        call(web, "delete", ref=shared["source_ref"])
+        self.assertEqual(call(self.project, "search", project="payments", query="idempotency"), [])
+        self.assertIn(shared["source_ref"], call(web, "list", project="payments", session="pinned"))
+
     def test_linked_git_worktrees_share_memory(self):
         subprocess.run(["git", "init", "-q", str(self.project)], check=True)
         subprocess.run(["git", "-C", str(self.project), "-c", "user.name=Fixture",

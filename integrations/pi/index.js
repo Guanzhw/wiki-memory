@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { requestMemory as request } from "../node_bridge.mjs";
 
 const memoryType = "wiki-memory-index";
@@ -63,22 +64,29 @@ export default function wikiMemory(pi) {
       description,
       parameters: {
         type: "object", additionalProperties: false,
-        properties: field ? { [field]: { type: "string", description: fieldDescription } } : {},
+        properties: {
+          project: { type: "string", description: "Optional target project; defaults to current." },
+          ...(["list", "read", "search"].includes(op) ? { session: { type: "string", description: "Optional target project snapshot." } } : {}),
+          ...(field ? { [field]: { type: "string", description: fieldDescription } } : {}),
+        },
         required: field && op !== "prepare" ? [field] : [],
       },
       async execute(_id, args, signal, _onUpdate, ctx) {
         let result;
-        if (op === "prepare") {
+        if (op === "prepare" && args.project) {
+          result = await request(ctx.cwd, { op, project: args.project, prompt: args.prompt ?? state(ctx).prompt ?? "",
+            session: randomUUID() }, signal);
+        } else if (op === "prepare") {
           const current = state(ctx);
           current.prompt = args.prompt ?? current.prompt;
           current.view = undefined;
           result = (await prepare(ctx)).index;
         } else {
-          const operation = { op };
+          const operation = { op, project: args.project, session: args.session };
           if (field) operation[field] = args[field];
           if (op !== "ingest" && op !== "delete") {
             await prepare(ctx);
-            operation.session = session(ctx);
+            operation.default_session = session(ctx);
           }
           result = await request(ctx.cwd, operation, signal);
         }

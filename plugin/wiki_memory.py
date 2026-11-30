@@ -14,6 +14,7 @@ import sqlite3
 import sys
 import tempfile
 from types import SimpleNamespace
+from urllib.parse import quote, unquote
 from uuid import uuid4
 
 CANDIDATES = Path(__file__).resolve().parents[1] / "candidates"
@@ -138,11 +139,14 @@ def clone_file(src, dest):
 class WikiMemory:
     """A host binds one local root and a logical project. Sessions pin immutable views."""
 
-    def __init__(self, store, project, *, engine=None):
+    def __init__(self, store, project, *, engine=None, project_digest=None):
         if not isinstance(project, str) or not project:
             raise ValueError("A project key is required")
         root = Path(store).resolve()
-        project_dir = Path("projects") / sha(project.encode("utf-8"))
+        digest = sha(project.encode("utf-8")) if project_digest is None else project_digest
+        if len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+            raise ValueError("Invalid project address")
+        project_dir = Path("projects") / digest
         if engine is None:
             legacy_db = root / project_dir / "sessions.sqlite3"
             default_db = root / "engines" / DEFAULT_ENGINE / project_dir / "sessions.sqlite3"
@@ -277,7 +281,7 @@ class WikiMemory:
         view, anchors = _evidence.render(memory,prompt,work)
         return memory.name, view, anchors, {}
 
-    def prepare(self, session, prompt, public_inputs=None):
+    def prepare(self, session, prompt, public_inputs=None, navigation=""):
         """Pin a project snapshot and return the exact index and anchors for a fresh task."""
         if not isinstance(session, str) or not session or not isinstance(prompt, str):
             raise ValueError("A session key and task prompt are required")
@@ -297,6 +301,7 @@ class WikiMemory:
         visible = view.replace("\r\n", "\n").replace("\r", "\n")
         if visible != view:
             extra["rendered_index_sha256"] = sha(view.encode("utf-8"))
+        visible += navigation
         with self.connection() as db:
             db.execute("INSERT INTO views VALUES(?,?,?) ON CONFLICT(session) DO UPDATE SET "
                        "generation=excluded.generation,view=excluded.view", (session,generation,visible))
@@ -401,6 +406,63 @@ def dispatch(project, req):
     raise ValueError("Unknown operation")
 
 
+def qualified(project, path):
+    return "wiki://" + quote(project, safe="") + "/" + quote(path, safe="/")
+
+
+def resolve_reference(ref):
+    linked = ref.startswith("[[") and ref.endswith("]]")
+    target = ref[2:-2].split("|", 1)[0].split("#", 1)[0] if linked else ref
+    if not target.startswith("wiki://"):
+        return None, ref
+    name, separator, path = target[7:].partition("/")
+    if not name or not separator or not path:
+        raise ValueError("Expected wiki://project/path")
+    path = unquote(path)
+    return unquote(name), ("[[" + path + "]]" if linked else path)
+
+
+def route_request(store, current, request, *, peers=None, engine=None):
+    op = request["op"]
+    selected = request.get("project")
+    if selected is not None and (not isinstance(selected, str) or not selected):
+        raise ValueError("Expected a project name")
+    request = dict(request)
+    if op in ("read", "delete"):
+        referenced, request["ref"] = resolve_reference(request["ref"])
+        if referenced and selected and referenced != selected:
+            raise ValueError("Project and source reference name different projects")
+        selected = referenced or selected
+    target = selected or current
+    # Auto-addressed repositories retain their original on-disk identity.
+    digest = target.removeprefix("repo-")
+    addressed = target.startswith("repo-") and len(digest) == 64 and all(c in "0123456789abcdef" for c in digest)
+    memory = WikiMemory(store, target, engine=engine, project_digest=digest if addressed else None)
+    if target == current and "session" not in request and request.get("default_session"):
+        request["session"] = request["default_session"]
+    if op == "prepare":
+        peers = (peers or {}) if target == current else {}
+        navigation = ""
+        if peers or target != current:
+            navigation = f"\nProject: {target} (relative references belong to this project).\n"
+            navigation += "".join(f"- {name} — {purpose} (project={json.dumps(name, ensure_ascii=False)})\n"
+                                  for name, purpose in peers.items() if name != target)
+        files = {k: public_value(v) for k, v in request.get("public_inputs", {}).items()}
+        result = memory.prepare(request["session"], request["prompt"], files, navigation)
+        for anchor in result["anchors"]:
+            if "source_path" in anchor:
+                anchor["source_ref"] = qualified(target, anchor["source_path"])
+        return {**result, "project": target, "session": request["session"]}
+    result = dispatch(memory, request)
+    if op in ("ingest", "delete"):
+        return {**result, "source_ref": qualified(target, result["source_path"])}
+    if selected and op == "list":
+        return [qualified(target, path) for path in result]
+    if selected and op == "search":
+        return [[qualified(target, path), line, body] for path, line, body in result]
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--store",type=Path,required=True)
@@ -408,10 +470,9 @@ def main():
     parser.add_argument("--engine",choices=ENGINES,
                         help="Defaults to r07 for new projects and preserves existing r01-only projects")
     opts = parser.parse_args()
-    project = WikiMemory(opts.store, opts.project, engine=opts.engine)
     for line in sys.stdin:
         try:
-            result = {"ok": True, "result": dispatch(project,json.loads(line))}
+            result = {"ok": True, "result": route_request(opts.store, opts.project, json.loads(line), engine=opts.engine)}
         except OSError as exc:
             result = {"ok": False, "error": exc.strerror or type(exc).__name__}
         except (KeyError,ValueError,TypeError,sqlite3.Error) as exc:
