@@ -10,7 +10,7 @@ import sys
 CANDIDATES = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(CANDIDATES / d) for d in ("evidence_wiki","source_wiki")]
 from evidence import VIEW_CHARACTERS
-from source_wiki import ENTRY, RECORDS, source_info
+from source_wiki import source_files, source_info
 
 
 def digest(raw):
@@ -82,40 +82,36 @@ def candidates(text):
 
 
 def project(memory, work):
-    """Return relative path -> bytes overlays and auditable original/view/attachment hashes.
+    """Return relative path -> bytes overlays and source references and byte spans.
 
     Does not write or render the INDEX. An empty projection is the original R01 view.
     """
     origins = defaultdict(set)
     records = []
-    for path in sorted((memory / RECORDS).glob("*.md")):
-        match = ENTRY.fullmatch(path.name)
-        if not match:
-            continue
+    for number, path in source_files(memory):
         raw = path.read_bytes()
-        fingerprint = digest(raw)
-        ordinal = int(match[1])
+        ordinal = number
         name = path.relative_to(memory).as_posix()
         text = raw.decode()
         kind, _ = source_info(raw, ordinal)
         if kind == "own_submission":
             items = candidates(text)
             if items:
-                records.append((name, fingerprint, raw, text, items))
+                records.append((name, raw, text, items))
                 for item in items:
                     origins[item.sha].add(ordinal)
         elif len(text) > VIEW_CHARACTERS:
-            origins[fingerprint].add(ordinal)
+            origins[digest(raw)].add(ordinal)
     if not records:
         return {}, {}
-    current = {digest(path.read_bytes()) for path in work.rglob("*") if path.is_file()}
+    current = {digest(path.read_bytes()) for path in work.rglob("*") if path.is_file() and path.stat().st_size > VIEW_CHARACTERS}
     overlays = {}
     proofs = {}
-    for name, fingerprint, raw, text, items in records:
+    for name, raw, text, items in records:
         selected = [item for item in items if item.sha in current or len(origins[item.sha]) > 1]
         if not selected:
             continue
-        original = f"source-archive/verbatim/{fingerprint}.json"
+        original = f"source-archive/verbatim/{Path(name).stem}.json"
         overlays[original] = raw
         cursor = 0
         pieces, changes = [], []
@@ -123,19 +119,19 @@ def project(memory, work):
             target = f"source-archive/inputs/{item.sha}.txt"
             overlays[target] = item.content
             note = (f"Reading view: repeated historical input. Exact input: [[{target}]]. "
-                    f"Entire verbatim record (filename is its SHA-256): [[{original}]].")
+                    f"Entire verbatim record: [[{original}]].")
             encoded = json.dumps(note, ensure_ascii=False)
             pieces.extend([text[cursor:item.start], encoded])
             start = len(text[:item.start].encode())
             old = text[item.start:item.end].encode()
             changes.append({"name":item.name, "start_byte":start, "end_byte":start + len(old),
-                            "original_json_value_sha256":digest(old), "replacement":encoded,
-                            "input_path":target, "input_sha256":item.sha,
+                            "replacement":encoded,
+                            "input_path":target,
                             "distinct_prior_sources":sorted(origins[item.sha]), "matches_current_bytes":item.sha in current})
             cursor = item.end
         pieces.append(text[cursor:])
         view = "".join(pieces).encode()
         overlays[name] = view
-        proofs[name] = {"original_path":original, "original_sha256":fingerprint,
-                        "reading_view_sha256":digest(view), "changes":changes}
+        proofs[name] = {"original_path":original,
+                        "changes":changes}
     return overlays, proofs

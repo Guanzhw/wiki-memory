@@ -1,6 +1,7 @@
 """Read parity for optional R06 across exact-match, no-match and ambiguous histories."""
 import hashlib
 import json
+from pathlib import Path
 import os
 import shutil
 import subprocess
@@ -9,10 +10,10 @@ import unittest
 
 if __package__:
     from .test_adaptive_facade import MIRROR, SwitchingFixture, contents
-    from .test_wiki_memory import ROOT, WikiMemory, packet
+    from .test_wiki_memory import public_fields, ingest_legacy_name, ROOT, WikiMemory, packet
 else:
     from test_adaptive_facade import MIRROR, SwitchingFixture, contents
-    from test_wiki_memory import ROOT, WikiMemory, packet
+    from test_wiki_memory import public_fields, ingest_legacy_name, ROOT, WikiMemory, packet
 
 
 def digest(data):
@@ -51,9 +52,24 @@ class RefFacadeTests(SwitchingFixture, unittest.TestCase):
         actual = self.wiki.prepare(session, form["prompt"], files)
         self.assertEqual(actual["branch"], branch)
         self.assertEqual(actual["branch"], proof["ref_wiki"]["branch"])
-        self.assertEqual(actual["records"], proof["ref_wiki"]["records"])
-        self.assertEqual(actual["anchors"], proof["evidence_wiki"]["anchors"])
-        self.assertEqual(actual.get("rendered_index_sha256",actual["index_sha256"]),proof["evidence_wiki"]["index_sha256"])
+        # The frozen renderer spelled out the hash in its verbatim-copy path and label.
+        for source, record in proof["ref_wiki"]["records"].items():
+            old = record["original_path"]
+            new = "source-archive/verbatim/" + Path(source).stem + ".json"
+            def updated(value):
+                if isinstance(value, str):
+                    return value.replace(old, new).replace(" (filename is its SHA-256)", "")
+                if isinstance(value, bytes):
+                    return updated(value.decode()).encode()
+                if isinstance(value, dict):
+                    return {updated(k): updated(v) for k, v in value.items()}
+                if isinstance(value, list):
+                    return [updated(v) for v in value]
+                return value
+            capture = updated(capture)
+            proof = updated(proof)
+        self.assertEqual(actual["records"], public_fields(proof["ref_wiki"]["records"]))
+        self.assertEqual(actual["anchors"], public_fields(proof["evidence_wiki"]["anchors"]))
         self.assertEqual(actual["index"],capture["index"])
         self.assertEqual(self.wiki.list_files(session),capture["names"])
         for name, body in capture["read"].items():
@@ -80,22 +96,18 @@ class RefFacadeTests(SwitchingFixture, unittest.TestCase):
         self.assertEqual(ordinary["records"],{})
         selected = self.check("B", {"renamed.csv":self.large,"today":b"private-current-fragment"}, "refs")
         row = selected["records"][source]
-        self.assertEqual(row["original_sha256"],digest(raw))
         self.assertEqual(len(row["changes"]),2)
         view = bytearray(raw)
         for change in reversed(row["changes"]):
             span = raw[change["start_byte"]:change["end_byte"]]
-            self.assertEqual(digest(span),change["original_json_value_sha256"])
             self.assertEqual(json.loads(span),large)
             self.assertTrue(change["matches_current_bytes"])
             self.assertEqual(change["distinct_prior_sources"], [1])
-            self.assertEqual(change["input_sha256"],digest(self.large))
             view[change["start_byte"]:change["end_byte"]] = change["replacement"].encode()
         frozen, _ = self.wiki._snapshot("B")
         self.assertEqual((frozen/row["original_path"]).read_bytes(),raw)
         self.assertEqual((frozen/row["changes"][0]["input_path"]).read_bytes(),self.large)
         self.assertEqual((frozen/source).read_bytes(),bytes(view))
-        self.assertEqual(row["reading_view_sha256"],digest(view))
         self.assertEqual(json.loads(view)["own_submission"],past["own_submission"])
         self.assertNotIn("private-current-fragment",selected["index"])
         self.assertEqual(self.wiki.search("private-current-fragment","B"),[])

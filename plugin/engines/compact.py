@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import hashlib
 import json
 
-from source_wiki import CATALOG, ENTRY, RECORDS, save, source_info
+from source_wiki import CATALOG, source_files, save, source_info
 import evidence as prior
 
 
@@ -58,15 +58,11 @@ class Book:
         self.docs={}
         self.doc_keys={}
         self.repeat_keys={}
-        for path in sorted((memory/RECORDS).glob("*.md")):
-            match=ENTRY.fullmatch(path.name)
-            if not match:
-                continue
-            number=int(match[1])
+        for number, path in source_files(memory):
             raw=path.read_bytes()
-            digest=h(raw)
             text=raw.decode()
             kind,title=source_info(raw,number)
+            digest=h(raw) if kind != "own_submission" and len(text) > prior.VIEW_CHARACTERS else None
             docs=[]
             task=""
             if kind=="own_submission":
@@ -79,12 +75,11 @@ class Book:
                     self.repeat_keys[(number,"Returned feedback")]=json_text(envelope["observed_feedback"])
                 for name,value in envelope["past_inputs"].items():
                     body=value if isinstance(value,str) else json_text(value)
-                    digest2=h(body.encode())
-                    if digest2 not in self.doc_keys:
+                    if body not in self.doc_keys:
                         code=f"D{len(self.docs)+1}"
-                        self.doc_keys[digest2]=code
-                        self.docs[code]={"raw":body,"sha256":digest2,"origins":[]}
-                    code=self.doc_keys[digest2]
+                        self.doc_keys[body]=code
+                        self.docs[code]={"raw":body,"sha256":h(body.encode()) if len(body) > prior.VIEW_CHARACTERS else None,"origins":[]}
+                    code=self.doc_keys[body]
                     self.docs[code]["origins"].append((number,name))
                     docs.append((name,code))
             else:
@@ -136,7 +131,7 @@ class Book:
             history.append("")
         for code,doc in self.docs.items():
             refs="; ".join(link("S"+str(n))+": "+name for n,name in doc["origins"])
-            raw_target="briefs/data/"+doc["sha256"]+".txt"
+            raw_target="briefs/data/"+(doc["sha256"] or h(doc["raw"].encode()))+".txt"
             save(memory/raw_target,doc["raw"].encode())
             text=(f"# {code} · Earlier input\n\nPrior sources: {refs}\n"
                   f"Exact earlier input: [[{raw_target}|verbatim]]\n\n"+value_text(doc["raw"])+"\n")
@@ -193,7 +188,7 @@ class Book:
                     detail.append(role+": "+(body if body else "(empty)"))
                     inline_left-=len(body)
                     locator={"Observation":"$","Submitted":"$/own_submission","Returned feedback":"$/observed_feedback"}[role]
-                    anchors.append({"source_path":m.source,"locator":locator,"excerpt_sha256":h(body.encode()),
+                    anchors.append({"source_path":m.source,"locator":locator,
                                     "projection":"repeated record reference" if is_repeat else "compact rendering"})
                     coverage[str(key)]="complete"
                 else:
@@ -202,7 +197,7 @@ class Book:
                     if role=="Observation":
                         for row in snippets().get(m.source,[])[:3]:
                             detail.append("- "+row.text)
-                            anchors.append({"source_path":m.source,"locator":row.locator,"excerpt_sha256":h(row.text.encode())})
+                            anchors.append({"source_path":m.source,"locator":row.locator})
                         if len(detail)>1:
                             coverage[str(key)]="excerpts"
             lines.extend(detail)

@@ -14,9 +14,9 @@ import unittest
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parent
 if __package__:
-    from .test_wiki_memory import WikiMemory, original, packet
+    from .test_wiki_memory import public_fields, ingest_legacy_name, WikiMemory, original, packet
 else:
-    from test_wiki_memory import WikiMemory, original, packet
+    from test_wiki_memory import public_fields, ingest_legacy_name, WikiMemory, original, packet
 
 MIRROR="10-Projects/evaluation/INDEX.md"
 
@@ -45,7 +45,7 @@ class CompactFacadeTests(unittest.TestCase):
         second=body("two",{"renamed.csv":csv},{"bin":"amber"},"铜温度 83")
         reference_file=hashlib.sha256(csv.encode()).hexdigest()
         previous=self.wiki.prepare("empty","copper")
-        self.assertEqual((previous["coverage"],previous["anchors"]),({},[]))
+        self.assertEqual((previous["coverage"],public_fields(previous["anchors"])),({},[]))
         with self.assertRaises(ValueError):
             self.wiki.read(MIRROR,"empty")
         documents=[b"# Copper\r\nInitial finding: blue.\r\n",first,second,first]
@@ -53,7 +53,7 @@ class CompactFacadeTests(unittest.TestCase):
             (cwd/"session.txt").write_bytes(src)
             spool=self.root/f"ingest-{i}"
             ref.candidate(packet("ingest"),cwd,spool,lambda *_:self.fail("model call during ingest"))
-            receipt=self.wiki.ingest(src)
+            receipt=ingest_legacy_name(self.wiki,src)
             expected=json.loads(next(spool.glob("*.json")).read_bytes())["source_wiki"]
             self.assertEqual(receipt,{k:expected[k] for k in receipt})
             got,_=self.wiki._snapshot()
@@ -84,9 +84,9 @@ class CompactFacadeTests(unittest.TestCase):
         visible=expected["read"]["INDEX.md"]
         self.assertNotEqual(visible,proof["evidence_wiki"]["rendered_index"])
         self.assertEqual(actual,{"index":visible,
-                                 "index_sha256":hashlib.sha256(visible.encode()).hexdigest(),
-                                 "rendered_index_sha256":proof["evidence_wiki"]["index_sha256"],
-                                 "anchors":proof["evidence_wiki"]["anchors"],
+
+
+                                 "anchors":public_fields(proof["evidence_wiki"]["anchors"]),
                                  "coverage":proof["compact_wiki"]["coverage"]})
         self.assertEqual(self.wiki.list_files("main"),expected["names"])
         for n,value in expected["read"].items():

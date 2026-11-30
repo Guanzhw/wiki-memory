@@ -1,7 +1,6 @@
 """Verify independent Pi CLI sessions and RPC compaction against a loopback-only fixture."""
 import argparse
 from contextlib import ExitStack
-import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -186,7 +185,7 @@ def run(binary):
         writer, empty, receipt = one_session(WRITE, "wiki_ingest")
         assert fixture.source not in json.dumps(empty, ensure_ascii=False)
         receipt = json.loads(receipt)
-        assert receipt["created"] and receipt["source_sha256"] == hashlib.sha256(fixture.source.encode()).hexdigest()
+        assert receipt["created"] and receipt["source_path"].endswith(".md")
         reader, first, original = one_session(READ, "wiki_read")
         assert writer != reader
         assert message_text(first["messages"][-1]) == READ and fixture.source not in READ
@@ -195,7 +194,7 @@ def run(binary):
         assert len(indexes) == 1 and fixture.source in indexes[0] and LINK.search(indexes[0])
         assert original == fixture.source
         print(f"Pi {version}: two CLI sessions {writer}, {reader}; four loopback requests; "
-              f"wiki_ingest receipt {receipt['source_sha256'][:12]}, fresh dispatch index and wiki_read original verified.")
+              f"wiki_ingest receipt {receipt['source_path']}, fresh dispatch index and wiki_read original verified.")
         manual_compaction(binary, project, env, fixture)
 
 

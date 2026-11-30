@@ -13,16 +13,6 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def inventory(folder):
-    entries=[]
-    for item in sorted(folder.rglob("*")):
-        ref=item.relative_to(folder).as_posix()
-        if item.is_symlink():
-            raise ValueError("unsupported symlink in memory")
-        entries.append((ref,sha(item.read_bytes()) if item.is_file() else "dir"))
-    return sha(json.dumps(entries,ensure_ascii=False,separators=(",",":")).encode())
-
-
 def reused(book,work):
     """Match exact bytes across distinct prior sources or public working inputs, without naming them."""
     history=defaultdict(set)
@@ -38,7 +28,7 @@ def reused(book,work):
             lengths[m.digest]=len(m.original)
     if not history:
         return {}
-    current={sha(f.read_bytes()) for f in work.rglob("*") if f.is_file()}
+    current={sha(f.read_bytes()) for f in work.rglob("*") if f.is_file() and f.stat().st_size > prior.VIEW_CHARACTERS}
     return {key:{"characters":lengths[key],"distinct_sources":sorted(numbers),"also_current":key in current}
             for key,numbers in history.items() if len(numbers)>1 or key in current}
 

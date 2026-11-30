@@ -88,6 +88,6 @@ test("OpenCode installers and per-turn snapshots", async t => {
     assert.equal(await api.execute("wiki_read", { ref: shared.source_ref }), "shared policy");
     assert.ok(JSON.parse(await api.execute("wiki_list", { project: "payments" })).includes(shared.source_ref));
     const view = JSON.parse(await api.execute("wiki_prepare", { prompt: "Which orchid?" }));
-    assert.equal(view.index_sha256.length, 64);
+    assert.ok(view.index.includes(note));
   }
 });

@@ -11,9 +11,9 @@ import tempfile
 import unittest
 
 if __package__:
-    from .test_wiki_memory import ROOT, WikiMemory, original, packet
+    from .test_wiki_memory import public_fields, ingest_legacy_name, ROOT, WikiMemory, original, packet
 else:
-    from test_wiki_memory import ROOT, WikiMemory, original, packet
+    from test_wiki_memory import public_fields, ingest_legacy_name, ROOT, WikiMemory, original, packet
 from plugin.wiki_memory import DEFAULT_ENGINE
 
 MIRROR="10-Projects/evaluation/INDEX.md"
@@ -49,7 +49,7 @@ class SwitchingFixture:
         self.step+=1
         (self.stage/"session.txt").write_bytes(blob)
         self.ref.candidate(packet("ingest"),self.stage,proof,lambda *_:self.fail("model called"))
-        actual=self.wiki.ingest(blob)
+        actual=ingest_legacy_name(self.wiki,blob)
         expected=json.loads(next(proof.glob("*.json")).read_bytes())["source_wiki"]
         self.assertEqual(actual,{k:expected[k] for k in actual})
         self.assertEqual(contents(self.wiki._snapshot()[0]),contents(self.memory))
@@ -82,9 +82,7 @@ class SwitchingFixture:
         received=self.wiki.prepare(session,form["prompt"],files)
         self.assertEqual(received["branch"],branch)
         self.assertEqual(received["index"],visible)
-        self.assertEqual(received["index_sha256"],hashlib.sha256(visible.encode()).hexdigest())
-        self.assertEqual(received.get("rendered_index_sha256",received["index_sha256"]),report["evidence_wiki"]["index_sha256"])
-        self.assertEqual(received["anchors"],report["evidence_wiki"]["anchors"])
+        self.assertEqual(received["anchors"],public_fields(report["evidence_wiki"]["anchors"]))
         coverage=details.get("coverage",report.get("compact_wiki",{}).get("coverage"))
         self.assertEqual(received.get("coverage"),coverage)
         self.assertEqual(received["matched"],details["matched"])

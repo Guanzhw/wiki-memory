@@ -3,14 +3,13 @@
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 import csv
-import hashlib
 import io
 import json
 import math
 import re
 import unicodedata
 
-from source_wiki import CATALOG, CATALOG_LINK, ENTRY, RECORDS
+from source_wiki import CATALOG, CATALOG_LINK, source_files
 
 # These are view settings. All sources remain in the original, searchable catalog.
 VIEW_CHARACTERS = 3000
@@ -174,16 +173,13 @@ class Fragment:
 
 def original_fragments(memory):
     result=[]
-    for file in sorted((memory/RECORDS).glob("*.md")):
-        m=ENTRY.fullmatch(file.name)
-        if not m:
-            continue
+    for number, file in source_files(memory):
         raw=file.read_bytes()
         name=file.relative_to(memory).as_posix()
         for loc,body in fragments(raw.decode("utf-8")):
             words=terms(body)
             if words:
-                result.append(Fragment(name,int(m[1]),loc,body,words|terms(loc),words))
+                result.append(Fragment(name,number,loc,body,words|terms(loc),words))
     return result
 
 
@@ -273,6 +269,5 @@ def render(memory,prompt,work):
         for row in rows:
             loc=row.locator or "/"
             out.append(f"- {loc} — {row.text}")
-            anchors.append({"source_path":source,"locator":loc,
-                            "excerpt_sha256":hashlib.sha256(row.text.encode()).hexdigest()})
+            anchors.append({"source_path":source,"locator":loc})
     return "\n".join(out)+"\n",anchors

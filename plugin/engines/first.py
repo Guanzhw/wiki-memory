@@ -1,14 +1,13 @@
 """A complete, source-linked opening INDEX when every prior observation fits."""
 
 from dataclasses import dataclass
-import hashlib
 from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "source_wiki"), str(ROOT / "evidence_wiki")]
 from evidence import VIEW_CHARACTERS
-from source_wiki import CATALOG_LINK, ENTRY, RECORDS, source_info
+from source_wiki import CATALOG_LINK, source_files, source_info
 
 
 @dataclass(frozen=True)
@@ -17,37 +16,34 @@ class Opening:
     sources: tuple
 
     def missing_from(self, incumbent):
-        return any(original not in incumbent for _, original, _ in self.sources)
+        return any(original not in incumbent for _, original in self.sources)
 
     def anchors(self):
-        return [{"source_path":path, "locator":"$", "excerpt_sha256":fingerprint,
-                 "projection":"complete verbatim independent source"} for path, _, fingerprint in self.sources]
+        return [{"source_path":path, "locator":"$",
+                 "projection":"complete verbatim independent source"} for path, _ in self.sources]
 
 
 def opening(memory, work):
     """Return an all-or-nothing cold-start offer based only on completed public material."""
     index = "# Project INDEX\n\n- " + CATALOG_LINK + "\n"
     sources = []
-    for path in sorted((memory / RECORDS).glob("*.md")):
-        match = ENTRY.fullmatch(path.name)
-        if not match:
-            continue
+    for number, path in source_files(memory):
         raw = path.read_bytes()
-        checksum = hashlib.sha256(raw).hexdigest()
         text = raw.decode()
-        kind, _ = source_info(raw, int(match[1]))
+        kind, _ = source_info(raw, number)
         if kind != "external_material":
             return None
         relative = path.relative_to(memory).as_posix()
-        header = f"\n[[{relative.removesuffix('.md')}|Source {int(match[1])} · complete]]\n"
+        header = f"\n[[{relative.removesuffix('.md')}|Source {number} · complete]]\n"
         index += header + text + "\n"
         if len(index) > VIEW_CHARACTERS:
             return None
-        sources.append((relative, text, checksum))
+        sources.append((relative, text))
     if not sources:
         return None
-    hashes = {checksum for _, _, checksum in sources}
-    if any(hashlib.sha256(p.read_bytes()).hexdigest() in hashes for p in work.rglob("*") if p.is_file()):
+    bodies = {text.encode() for _, text in sources}
+    sizes = {len(body) for body in bodies}
+    if any(p.stat().st_size in sizes and p.read_bytes() in bodies for p in work.rglob("*") if p.is_file()):
         return None
     return Opening(index, tuple(sources))
 

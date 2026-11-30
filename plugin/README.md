@@ -6,7 +6,7 @@
 
 升级后，Python 和 CLI 省略引擎时遵循同一条规则：同一存储目录和项目键只有旧 R01 状态时，继续读取原件和已固定的旧会话；已有 R07 状态或项目首次打开时，使用 R07。可以用 `engine="r01"` 或 `--engine r01` 明确打开旧库，也可显式选择 R01 至 R07 中任何一版。对旧项目显式打开 R07 会创建独立 R07 状态，此后省略引擎选择 R07。两个版本的数据各自保留。
 
-产品引擎位于 `plugin/engines/`，实验时的候选源码保存在 `candidates/`。来源文件名沿用首次归档时的格式。就地修改原件正文后，插件按当前字节读取和去重；回执仍可用 SHA-256 标识内容。
+产品引擎位于 `plugin/engines/`，实验时的候选源码保存在 `candidates/`。新来源使用序号和随机标识命名。原件目录中的普通 Markdown 文件和旧版摘要文件名都能读取、检索和删除。就地修改正文后按当前字节读取和去重。
 
 ### Python
 
@@ -19,7 +19,7 @@ wiki = WikiMemory("/tmp/wiki-demo", "workshop")
 receipt = wiki.ingest("交接记录\r\n旧铜合金在 83 °C 完成测量。\r\n".encode("utf-8"))
 view = wiki.prepare("agent-a/task-2", "铜合金的实测温度是多少？",
                     {"public/job.txt": "请用该车间已经取得的证据。"})
-# 宿主将 view["index"] 送进模型上下文；锚点列出原件引用、段落位置和摘录哈希。
+# 宿主将 view["index"] 送进模型上下文；锚点列出原件引用和段落位置。
 hits = wiki.search("铜合金", session="agent-a/task-2")
 full_source = wiki.read(receipt["source_path"], session="agent-a/task-2")
 ```
@@ -46,7 +46,7 @@ Python 使用 `WikiMemory("/tmp/wiki-demo", "workshop", engine="r02")`，CLI 使
 
 R02 使用派生自提交 `e487dd68590041bad6c31808d64cb7de64b4e8f7` 的 `compact_wiki.Book` 实现。除 R01 所需的四个运行时文件外，分发时再保留 `plugin/engines/compact.py`。R02 和 R03 使用这份源码。写入回执对应生成阅读页后的原件、目录和索引。读者可打开 `[[briefs/history]]`、来源页 `[[briefs/S1]]`、先前输入页 `[[briefs/D1]]`，或沿链接读它们的原件。改名但字节相同的先前输入复用一份资料。
 
-在 R02 会话内，根 INDEX 和已经存在的项目 INDEX 别名同时显示该会话的视图，字面搜索也可命中两处。尚无项目 INDEX 别名的空库继续只列出根 INDEX。R02 的 `prepare` 额外返回冻结实现生成的 `coverage`。返回给宿主的 `index` 及 `index_sha256` 按模型实际可见的 UTF-8 文本计算。若完整观察保留了 CRLF 而宿主文本读取将其转为 LF，另有 `rendered_index_sha256` 用于与冻结实现写入的原始渲染字节对账。保存的原件与附件仍保留原字节。
+在 R02 会话内，根 INDEX 和已经存在的项目 INDEX 别名同时显示该会话的视图，字面搜索也可命中两处。尚无项目 INDEX 别名的空库继续只列出根 INDEX。R02 的 `prepare` 额外返回冻结实现生成的 `coverage`。宿主得到的 `index` 使用 LF 换行。保存的原件与附件仍保留原字节。
 
 ### 选择 R03 自适应阅读视图
 
@@ -74,7 +74,7 @@ Python 使用 `WikiMemory(store, project, engine="r05")`，CLI 用 `--engine r05
 
 Python 使用 `WikiMemory(store, project, engine="r06")`，CLI 用 `--engine r06`。R06 沿用 R01 的归档和索引生成，始终用持久原件选择证据。根 INDEX 注入当前任务的索引，项目 INDEX 仍保留归档导航。
 
-某次历史提交的一份长字符串输入，如果其 UTF-8 内容与当前公开文件逐字相同，或在至少两份不同历史中出现，R06 会在该会话的阅读页中将该值显示为两个链接。一个指向完整输入，一个指向整份历史记录的原始字节。同时返回的 `records` 记录字段、原 JSON 值的字节起止位置、原件哈希和阅读版哈希。未命中时返回 `branch="r01"`；命中时返回 `branch="refs"`。这也意味着：在命中会话中直接读历史来源路径可以读到带引用的版本，读 `original_path` 才能拿到完整逐字记录；读取工具按宿主约定将换行转为 LF，文件哈希则按原字节计算。持久归档和其他会话的视图保持各自原有内容。
+某次历史提交的一份长字符串输入，如果其 UTF-8 内容与当前公开文件逐字相同，或在至少两份不同历史中出现，R06 会在该会话的阅读页中将该值显示为两个链接。一个指向完整输入，一个指向整份历史记录的原始字节。同时返回的 `records` 记录字段、原 JSON 值的字节起止位置和原件链接。未命中时返回 `branch="r01"`；命中时返回 `branch="refs"`。这也意味着：在命中会话中直接读历史来源路径可以读到带引用的版本，读 `original_path` 才能拿到完整逐字记录；读取工具按宿主约定将换行转为 LF。持久归档和其他会话的视图保持各自原有内容。
 
 运行只需 R01 的四份文件和 `plugin/engines/refs.py`。归档和证据排序委托原 R01，字节替换与回执直接来自 `candidate/r06`（`73f751818344523cdb7152c1b019a13ca39fd19e`）的冻结核心。可用相同的 `prepare/read/search` 接口检查会话内的引用与原文。
 
@@ -82,7 +82,7 @@ Python 使用 `WikiMemory(store, project, engine="r06")`，CLI 用 `--engine r06
 
 Python 使用 `WikiMemory(store, project, engine="r07")`，CLI 用 `--engine r07`。R07 在 R03 的首次阅读流程中增加一种选择：当归档里全是独立来源、原有索引遗漏了部分原文、这些来源与当前工作文件都不重复，且导航和所有原文合计能装进原有的 3,000 字符视图时，根 INDEX 会完整引用每一份材料。项目目录的 INDEX 和原件仍可分别打开。只要有一份放不下、任何来源与手头文件逐字相同，或归档中已有历史交付，就沿用该任务原本的 R03 行为。
 
-完整引用出现时，`prepare` 的 `first_wiki` 字段给出来源数和旧索引的 SHA-256，`anchors` 含指向每份原件的链接目标和原件 SHA-256。复用大型附件时仍返回 R03 的 `shared_large_attachment` 分支及相应阅读页。运行包在 R03 六份文件之外携带 `plugin/engines/first.py`。冻结参考版本为 `candidate/r07`（`e4eeff0d5bd6c5a2da56404695450f593eb0401a`）。
+完整引用出现时，`prepare` 的 `first_wiki` 字段给出来源数，`anchors` 含指向每份原件的链接目标和位置。复用大型附件时仍返回 R03 的 `shared_large_attachment` 分支及相应阅读页。运行包在 R03 六份文件之外携带 `plugin/engines/first.py`。冻结参考版本为 `candidate/r07`（`e4eeff0d5bd6c5a2da56404695450f593eb0401a`）。
 
 ### 持久化及可复核范围
 

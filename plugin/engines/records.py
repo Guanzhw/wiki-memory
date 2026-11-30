@@ -10,7 +10,7 @@ import sys
 CANDIDATES = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(CANDIDATES / name) for name in ("source_wiki", "evidence_wiki")]
 import evidence
-from source_wiki import ENTRY, RECORDS, source_info
+from source_wiki import source_files, source_info
 
 
 class Number(str):
@@ -116,12 +116,9 @@ def digest(raw):
 
 def archive(memory):
     entries = []
-    for path in sorted((memory / RECORDS).glob("*.md")):
-        match = ENTRY.fullmatch(path.name)
-        if not match:
-            continue
+    for number, path in source_files(memory):
         raw = path.read_bytes()
-        n = int(match[1])
+        n = number
         kind, title = source_info(raw, n)
         text = raw.decode()
         obj = None
@@ -139,11 +136,11 @@ def render(memory, prompt, work):
     entries = archive(memory)
     if not entries:
         return "# Project INDEX\n", {}, [], {}
-    current = {digest(p.read_bytes()) for p in work.rglob("*") if p.is_file()}
+    current = {p.read_bytes() for p in work.rglob("*") if p.is_file()}
     uses = Counter()
     for _, _, _, _, action in entries:
         if isinstance(action, dict):
-            uses.update(set(digest(raw_body(v).encode()) for v in action["past_inputs"].values()))
+            uses.update(set(raw_body(v).encode() for v in action["past_inputs"].values()))
     pages, anchors, coverage = {}, [], {}
     primary = ["## Independent project material"]
     filings = ["## Previously filed actions"]
@@ -152,7 +149,7 @@ def render(memory, prompt, work):
 
     def put(index, source, locator, label, body, fallback):
         index.append(label + ": " + body)
-        anchors.append({"source_path":source, "locator":locator, "excerpt_sha256":digest(body.encode()),
+        anchors.append({"source_path":source, "locator":locator,
                         "projection":fallback})
 
     for code, source, title, text, action in entries:
@@ -167,7 +164,7 @@ def render(memory, prompt, work):
             shown = display(text)
             page += ["", "## Source content", shown]
             primary += ["", f"{link} · {title}"]
-            if digest(text.encode()) in current:
+            if text.encode() in current:
                 primary.append("Source also available as current work material. " + link)
                 coverage[code] = "linked"
             elif len(shown) <= readable:
@@ -192,11 +189,11 @@ def render(memory, prompt, work):
             filings += ["", f"{link} · {title}"]
             for name, item in action["past_inputs"].items():
                 body = raw_body(item)
-                key = digest(body.encode())
+                key = body.encode()
                 shared = uses[key] > 1 or len(body) > readable or key in current
                 locator = keypath("$/past_inputs", name)
                 if shared:
-                    target = f"records/data/{key}.txt"
+                    target = f"records/data/{digest(key)}.txt"
                     pages[target] = body.encode()
                     excerpt = f"[[{target}|{name}]]"
                 else:
@@ -213,7 +210,7 @@ def render(memory, prompt, work):
                 if content is None:
                     filings.append("No external reply recorded.")
                     continue
-                if len(content) <= readable and digest(content.encode()) not in current:
+                if len(content) <= readable and content.encode() not in current:
                     put(filings, source, locator, label, content, "named filed values or recorded reply")
                     coverage[code + locator] = "complete"
                 else:

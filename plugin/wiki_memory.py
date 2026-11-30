@@ -271,10 +271,8 @@ class WikiMemory:
             if self._first is not None:
                 opening = self._first.project(memory, work, view)
                 if opening is not None:
-                    previous = view
                     view, anchors = opening
-                    extra["first_wiki"] = {"prior_index_sha256":sha(previous.encode("utf-8")),
-                                           "sources":len(anchors)}
+                    extra["first_wiki"] = {"sources":len(anchors)}
             return memory.name, view, anchors, extra
         if self._compact is not None:
             view, anchors, coverage = self._compact.Book(memory).render(memory,prompt,work)
@@ -300,13 +298,11 @@ class WikiMemory:
         # The frozen host first wrote the rendered bytes, then read them with universal
         # newlines for both prompt injection and file tools. R02 can inline raw CRLF.
         visible = view.replace("\r\n", "\n").replace("\r", "\n")
-        if visible != view:
-            extra["rendered_index_sha256"] = sha(view.encode("utf-8"))
         visible += navigation
         with self.connection() as db:
             db.execute("INSERT INTO views VALUES(?,?,?) ON CONFLICT(session) DO UPDATE SET "
                        "generation=excluded.generation,view=excluded.view", (session,generation,visible))
-        return {"index":visible, "index_sha256":sha(visible.encode("utf-8")), "anchors":anchors, **extra}
+        return {"index":visible, "anchors":anchors, **extra}
 
     def _visible_body(self, memory, path, view):
         rel = path.relative_to(memory).as_posix()
@@ -326,9 +322,9 @@ class WikiMemory:
 
     def delete(self, ref):
         rel, is_link = self._reference(ref)
-        if is_link and not rel.suffix:
-            rel = rel.with_suffix(".md")
-        if rel.parent.as_posix() != _archive.RECORDS or not _archive.ENTRY.fullmatch(rel.name):
+        if is_link and rel.suffix != ".md":
+            rel = rel.with_name(rel.name + ".md")
+        if rel.parent.as_posix() != _archive.RECORDS or rel.suffix != ".md":
             raise ValueError("Expected an original source reference")
         with self.connection() as db:
             db.execute("BEGIN IMMEDIATE")

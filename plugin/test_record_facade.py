@@ -9,10 +9,10 @@ import unittest
 
 if __package__:
     from .test_adaptive_facade import MIRROR, SwitchingFixture, contents
-    from .test_wiki_memory import ROOT, WikiMemory, packet
+    from .test_wiki_memory import public_fields, ingest_legacy_name, ROOT, WikiMemory, packet
 else:
     from test_adaptive_facade import MIRROR, SwitchingFixture, contents
-    from test_wiki_memory import ROOT, WikiMemory, packet
+    from test_wiki_memory import public_fields, ingest_legacy_name, ROOT, WikiMemory, packet
 
 
 class RecordFacadeTests(SwitchingFixture, unittest.TestCase):
@@ -46,9 +46,8 @@ class RecordFacadeTests(SwitchingFixture, unittest.TestCase):
         self.ref.candidate(form, self.stage, out, actor)
         proof = json.loads((out / "offline.json").read_bytes())
         local = self.wiki.prepare(session, form["prompt"], files)
-        self.assertEqual(local["anchors"], proof["evidence_wiki"]["anchors"])
+        self.assertEqual(local["anchors"], public_fields(proof["evidence_wiki"]["anchors"]))
         self.assertEqual(local["coverage"], proof["record_wiki"]["coverage"])
-        self.assertEqual(local.get("rendered_index_sha256", local["index_sha256"]), proof["evidence_wiki"]["index_sha256"])
         self.assertEqual(local["index"], snapshot["injection"])
         self.assertEqual(local["index"], self.wiki.read(MIRROR, session))
         self.assertEqual(contents(self.wiki._snapshot(session)[0]), snapshot["bytes"])
@@ -69,7 +68,6 @@ class RecordFacadeTests(SwitchingFixture, unittest.TestCase):
         input_bytes = b"lot,status\r\n42,missing\r\n"
         duplicate = self.ingest(history)
         self.assertFalse(self.ingest(history)["created"])
-        self.assertEqual(duplicate["source_sha256"], hashlib.sha256(history).hexdigest())
         filing = {"past_task":"File only the inspected sample", "past_inputs":{"original.csv":input_bytes.decode()},
                   "own_submission":{"measured":False, "count":0}}
         self.ingest(json.dumps(filing).encode())

@@ -18,6 +18,24 @@ sys.path.insert(0,str(ROOT))
 from plugin import WikiMemory
 
 
+def ingest_legacy_name(memory, source):
+    """Exercise readers with the filenames issued by the frozen reference."""
+    from unittest.mock import patch
+    from types import SimpleNamespace
+    from plugin.wiki_memory import _archive
+    legacy = SimpleNamespace(hex=hashlib.sha256(source).hexdigest())
+    with patch.object(_archive, "uuid4", return_value=legacy):
+        return memory.ingest(source)
+
+
+def public_fields(value):
+    if isinstance(value, dict):
+        return {k: public_fields(v) for k, v in value.items() if not k.endswith("_sha256")}
+    if isinstance(value, list):
+        return [public_fields(v) for v in value]
+    return value
+
+
 def original(candidate="evidence_wiki"):
     # Load the historical MCP implementation directly from this release. The fixture never calls a model.
     sys.path.insert(0,str(ROOT/"historical-harness"))
@@ -62,12 +80,11 @@ class FacadeTests(unittest.TestCase):
             def no_model(*_):
                 self.fail("ingest called a model")
             ref.candidate(packet("ingest"),cwd,path,no_model)
-            receipt=self.mem.ingest(source)
+            receipt=ingest_legacy_name(self.mem,source)
             captured=json.loads(next(path.glob("*.json")).read_bytes())["source_wiki"]
             self.assertEqual(receipt, {k:captured[k] for k in receipt})
             source_ref=receipt["source_path"]
             self.assertEqual((cwd/"memory"/source_ref).read_bytes(),source)
-            self.assertEqual(receipt["source_sha256"],hashlib.sha256(source).hexdigest())
         files={"public/order.json":b'{"part":"Trident","task":"alloy cooling"}',"docs/image.bin":b"\xff\x01"}
         for rel,value in files.items():
             path=cwd/"work"/rel;path.parent.mkdir(exist_ok=True);path.write_bytes(value)
@@ -86,9 +103,8 @@ class FacadeTests(unittest.TestCase):
         ref.candidate(packet("solve"),cwd,proof,fake_invoke)
         recorded=json.loads((proof/"fixture.json").read_bytes())["evidence_wiki"]
         actual=self.mem.prepare("host-a",packet("solve")["prompt"],files)
-        self.assertEqual(actual["anchors"],recorded["anchors"])
+        self.assertEqual(actual["anchors"],public_fields(recorded["anchors"]))
         self.assertEqual(actual["index"],recorded["rendered_index"])
-        self.assertEqual(actual["index_sha256"],recorded["index_sha256"])
         self.assertEqual(self.mem.list_files("host-a"),expected["list"])
         for ref,value in expected["read"].items():
             self.assertEqual(self.mem.read(ref,"host-a"),value)
@@ -146,7 +162,6 @@ class FacadeTests(unittest.TestCase):
         source="Cooling\r\n铜 alloy: 7".encode()
         rec,view=exchange([{"op":"ingest","source":{"base64":base64.b64encode(source).decode()}},
                            {"op":"prepare","session":"clipboard","prompt":"alloy cooling","public_inputs":{"p":"copper"}}])
-        self.assertEqual(rec["source_sha256"],hashlib.sha256(source).hexdigest())
         direct=WikiMemory(self.store,"cli",engine="r01")
         self.assertEqual(view["index"],direct.read("INDEX.md","clipboard"))
         self.assertEqual(exchange([{"op":"search","session":"clipboard","query":"铜"}])[0],direct.search("铜","clipboard"))

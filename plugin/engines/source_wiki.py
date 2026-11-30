@@ -1,6 +1,6 @@
 """Verbatim source archiving and topic navigation for a local Markdown memory."""
 
-import hashlib
+from uuid import uuid4
 import json
 import os
 from pathlib import Path
@@ -10,12 +10,24 @@ import tempfile
 CATALOG = "source-archive/catalog.md"
 RECORDS = "source-archive/originals"
 CATALOG_LINK = "[[source-archive/catalog|Source materials]]"
-ENTRY = re.compile(r"^(\d+)-([0-9a-f]{64})\.md$")
+NUMBERED = re.compile(r"^([0-9]{1,18})(?:-[^.]+)?\.md$")
+
+
+def source_files(memory):
+    paths = sorted(p for p in (memory / RECORDS).glob("*.md") if p.is_file())
+    numbered, others = {}, []
+    for path in paths:
+        match = NUMBERED.fullmatch(path.name)
+        number = int(match[1]) if match else None
+        if number is None or number in numbered:
+            others.append(path)
+        else:
+            numbered[number] = path
+    yield from sorted(numbered.items())
+    yield from enumerate(others, start=max(numbered, default=0) + 1)
+
+
 LINK = re.compile(r"\[\[[^\]\n]+\]\]|\[[^\]\n]*\]\([^\s\n)]+\)")
-
-
-def digest(data):
-    return hashlib.sha256(data).hexdigest()
 
 
 def save(path, data):
@@ -82,22 +94,18 @@ class Archive:
         self.indexes = [self.memory / idx for idx in indexes]
         self.previous_links = unique_links(self._index_texts())
         self.kind, _ = source_info(data)
-        self.sha = digest(data)
         self.sources = []
         found = None
         largest = 0
-        for path in sorted((self.memory / RECORDS).glob("*.md")):
-            m = ENTRY.fullmatch(path.name)
-            if not m:
-                continue
+        for number, path in source_files(self.memory):
             source = path.read_bytes()
-            self.sources.append((int(m[1]), path, source))
-            largest = max(largest, int(m[1]))
+            self.sources.append((number, path, source))
+            largest = max(largest, number)
             if source == data:
                 found = path
         self.created = found is None
         if self.created:
-            found = self.memory / RECORDS / f"{largest+1:06d}-{self.sha}.md"
+            found = self.memory / RECORDS / f"{largest+1:06d}-{uuid4().hex}.md"
             self.sources.append((largest + 1, found, data))
         self.source = found
         self.refresh()
@@ -128,7 +136,5 @@ class Archive:
 
     def receipt(self):
         return {"kind":self.kind, "source_path":self.source.relative_to(self.memory).as_posix(),
-                "source_sha256":self.sha, "catalog_path":CATALOG,
-                "catalog_sha256":digest((self.memory / CATALOG).read_bytes()),
-                "index_sha256":digest(self.indexes[0].read_bytes()), "source_count":len(self.sources),
+                "catalog_path":CATALOG, "source_count":len(self.sources),
                 "created":self.created}

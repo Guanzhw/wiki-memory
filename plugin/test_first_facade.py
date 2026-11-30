@@ -9,10 +9,10 @@ import unittest
 
 if __package__:
     from .test_adaptive_facade import MIRROR, SwitchingFixture, contents
-    from .test_wiki_memory import ROOT, WikiMemory, packet
+    from .test_wiki_memory import public_fields, ingest_legacy_name, ROOT, WikiMemory, packet
 else:
     from test_adaptive_facade import MIRROR, SwitchingFixture, contents
-    from test_wiki_memory import ROOT, WikiMemory, packet
+    from test_wiki_memory import public_fields, ingest_legacy_name, ROOT, WikiMemory, packet
 
 
 class FirstFacadeTests(SwitchingFixture, unittest.TestCase):
@@ -76,17 +76,16 @@ class FirstFacadeTests(SwitchingFixture, unittest.TestCase):
         evidence = json.loads((out/"fake.json").read_bytes())
         view = self.wiki.prepare(session, form["prompt"], files)
         self.assertEqual(view["index"],observed["index"])
-        self.assertEqual(view["anchors"],evidence["evidence_wiki"]["anchors"])
+        self.assertEqual(view["anchors"],public_fields(evidence["evidence_wiki"]["anchors"]))
         self.assertEqual(view["branch"],evidence["adaptive_wiki"]["branch"])
         self.assertEqual(view["matched"],evidence["adaptive_wiki"]["matched"])
         self.assertEqual(view.get("coverage"),evidence["adaptive_wiki"].get("coverage"))
         if "first_wiki" in evidence:
             self.assertEqual(view["first_wiki"],{k:evidence["first_wiki"][k]
-                             for k in ("sources","prior_index_sha256")})
+                             for k in ("sources",)})
         else:
             self.assertNotIn("first_wiki",view)
-        self.assertEqual(view.get("rendered_index_sha256",view["index_sha256"]),
-                         hashlib.sha256(observed["files"]["INDEX.md"]).hexdigest())
+
         self.assertEqual(self.wiki.list_files(session),list(observed["read"]))
         for name, value in observed["read"].items():
             self.assertEqual(self.wiki.read("[["+name+"|source]]",session),value)
@@ -106,7 +105,6 @@ class FirstFacadeTests(SwitchingFixture, unittest.TestCase):
         self.assertEqual(self.wiki.list_files("empty"),["INDEX.md"])
         source = "# Material batch\r\n冰蓝: 3 layers, finish at 55.\r\n".encode()
         inserted = self.ingest(source)
-        self.assertEqual(inserted["source_sha256"],hashlib.sha256(source).hexdigest())
         self.assertFalse(self.ingest(source)["created"])
         first, _ = self.compare_first("first", {"order.txt":b"decoy-current"})
         self.assertEqual(first["first_wiki"]["sources"],1)
