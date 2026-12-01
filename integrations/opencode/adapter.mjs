@@ -3,9 +3,9 @@ import { randomUUID } from "node:crypto";
 import { requestMemory } from "../node_bridge.mjs";
 
 const tools = [
-  ["create", "Create a page or archive an attachment from attachment_path or attachment_number (1-based in latest user message). Optional title, description and project."],
+  ["create", "Create a reusable knowledge page or save a reference attachment from attachment_path or attachment_number (1-based in latest user message). Optional title, description and project."],
   ["edit", "Edit one unique passage or a title or description at a stable ref."],
-  ["ingest", "Save a completed project observation for future sessions.", "source"],
+  ["ingest", "Archive source material for reuse. Use wiki_create for a new maintainable fact and wiki_edit when that fact changes. Skip recaps and change notes.", "source"],
   ["prepare", "Refresh this session's project index for a task.", "prompt"],
   ["list", "List the logical wiki pages in the current snapshot."],
   ["delete", "Remove an original source from current project memory.", "ref"],

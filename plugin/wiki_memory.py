@@ -533,7 +533,7 @@ def route_request(store, current, request, *, peers=None, engine=None):
             navigation = shared_navigation(store, target, peers, request["prompt"], engine)
         files = {k: public_value(v) for k, v in request.get("public_inputs", {}).items()}
         context = objects.context(session)
-        navigation += editorial(context)
+        navigation += "\nKeep knowledge useful to future work. Skip session recaps and action logs. When a fact changes, edit the existing entry to state the current fact. Skip change notes. Delete obsolete entries. If nothing reusable changed, write nothing.\n" + editorial(context)
         result = memory.prepare(request["session"], request["prompt"], files, navigation)
         for anchor in result["anchors"]:
             if "source_path" in anchor:

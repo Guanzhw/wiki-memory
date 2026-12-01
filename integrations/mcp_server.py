@@ -26,14 +26,14 @@ def tool(name, description, fields, required=()):
 
 
 TOOLS = {t["name"]: t for t in (
-    tool("create", "Create an editable page or archive a local attachment.", {
+    tool("create", "Create a reusable knowledge page or save a reference attachment.", {
         "text":"Page body", "title":"Display title", "description":"Description", "kind":"page or source",
         "attachment_path":"Attachment file path on the MCP host, relative to project directory or absolute",
         "attachment":"Inline attachment"}),
     tool("edit", "Replace one unique passage of text, title or description at a stable ref.",
          {"ref":"Object or editable INDEX ref","before":"Old passage","after":"Replacement","field":"text, title or description"},
          ["ref","before","after"]),
-    tool("ingest", "Save a project observation for future sessions.",
+    tool("ingest", "Archive source material for reuse. Use wiki_create for a new maintainable fact and wiki_edit when that fact changes. Skip recaps and change notes.",
          {"source": "Complete observation text to archive verbatim."}, ["source"]),
     tool("prepare", "Build the current task's project index and pin its source snapshot.",
          {"prompt": "The current task.", "session": "Optional snapshot key. Generated if omitted."}, ["prompt"]),

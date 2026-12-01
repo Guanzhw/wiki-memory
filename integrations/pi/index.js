@@ -53,10 +53,10 @@ export default function wikiMemory(pi) {
   });
 
   const tools = [
-    ["create", "Create a page or archive an attachment from attachment_path or attachment_number (1-based in latest user message). Optional title, description and project."],
+    ["create", "Create a reusable knowledge page or save a reference attachment from attachment_path or attachment_number (1-based in latest user message). Optional title, description and project."],
     ["edit", "Edit one unique passage or a title or description at a stable ref."],
     ["prepare", "Refresh this task's project index after new information arrives.", "prompt", "Task to use when preparing the index."],
-    ["ingest", "Store a reusable completed observation in this project's memory.", "source", "Exact observation to store."],
+    ["ingest", "Archive source material for reuse. Use wiki_create for a new maintainable fact and wiki_edit when that fact changes. Skip recaps and change notes.", "source", "Exact observation to store."],
     ["search", "Find literal text in the project memory for this task.", "query", "Literal search text."],
     ["delete", "Remove an original source from current project memory.", "ref", "Original source reference."],
     ["read", "Read an original or a page by the logical link shown in the project index.", "ref", "Logical link or relative page name."],
