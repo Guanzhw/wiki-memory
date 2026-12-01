@@ -122,7 +122,7 @@ class Objects:
                     first, last = part["lines"][0], part["lines"][-1]
                     text = "\n".join(text.splitlines()[first-1:last])
                 result.update(representation="text", text=text, part=part)
-            if session:
+            if session and not (delivery == "host-files" and mime and not mime.startswith("image/")):
                 db.execute("""INSERT INTO observations VALUES (?,?,?,?,?) ON CONFLICT(session,id)
                     DO UPDATE SET seen=excluded.seen, notified=excluded.notified, title=excluded.title""",
                     (session, key, row["revision"], row["revision"], row["title"]))

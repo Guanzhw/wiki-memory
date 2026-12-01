@@ -169,6 +169,18 @@ def verify(binary):
             check_read(stub.requests[start:], original_png)
         print("PASS two cross-session PNGs reached the OpenCode provider as native images")
 
+        for filename in ("tone.wav","red.mp4"):
+            proc = subprocess.run([sys.executable, str(HERE.parent/"bridge.py"), "--project-dir", str(project)],
+                input=json.dumps({"op":"create","attachment_path":str(HERE.parent/"fixtures"/filename)}),
+                text=True,env=env,capture_output=True,check=True)
+            stub.image_ref = json.loads(proc.stdout)["result"]["ref"]
+            start = len(stub.requests)
+            session(invoke(*run, "fixture-read-image"))
+            observed = stub.requests[start:]
+            assert len(observed) == 2, (filename,len(observed))
+            tool_text = [m["content"] for m in observed[1]["messages"] if m["role"]=="tool"]
+            assert "file-returned-to-host" in str(tool_text)
+            assert filename in str(tool_text)
         active = subprocess.Popen([*cli, *run, '--session', reader, 'fixture-compact'], cwd=project,
                                   env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         try:

@@ -58,7 +58,7 @@ pi install --local "$WIKI/integrations/pi"
 4. `wiki_create(attachment_path="docs/退款时序.png", description="客户端与网关的重试顺序")` 将原始文件存入本地库。另一个会话可用 `wiki_search(media_type="image/*", query="网关")` 找到引用，然后用 `wiki_read(ref=ref)` 取回。检索匹配标题、文件名、说明和文本正文。
 5. `wiki_read(ref=ref+"#xywh=0,0,100,80")` 返回原图与区域坐标。音视频可用 `#t=1,3`，文档可用 `#page=2`。插件保留原件及定位，不执行裁剪、转录或 OCR。文本引用支持 `#L2-L4` 行范围。
 
-Codex MCP 可传图片、音频及二进制资源；Pi 原生返回图片，其他媒体返回说明；OpenCode 2 返回文件块，OpenCode 1 返回说明。模型能否理解某种媒体取决于宿主及所选模型。可编辑对象按引用读取当前版本，删除后现有会话也无法通过工具再读取该对象。
+通用 MCP 可传图片、音频及二进制资源。当前 Codex CLI 安装器与 Pi 返回原图，其他媒体返回说明。已有 Codex 安装需重新运行安装器更新配置。OpenCode 2 交付文件块，非图片回执标明已交宿主；实测 OpenAI-compatible 路径对 WAV 与 MP4 只送达文本。OpenCode 1 返回说明。模型能否理解某种媒体取决于宿主及所选模型。可编辑对象按引用读取当前版本，删除后现有会话也无法通过工具再读取该对象。
 
 ### 子项目与共享记忆
 

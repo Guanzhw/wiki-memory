@@ -67,7 +67,7 @@ def tool_result(value, error=False):
     return {"content": [{"type": "text", "text": text}], "isError": error}
 
 
-def call_tool(project_dir, name, arguments):
+def call_tool(project_dir, name, arguments, *, image_only=False):
     schema = TOOLS[name]["inputSchema"]
     for field in schema["required"]:
         if field not in arguments:
@@ -80,6 +80,8 @@ def call_tool(project_dir, name, arguments):
 
     op = name[len("wiki_"):]
     request = {"op": op, **arguments}
+    if op == "read" and image_only:
+        request["delivery"] = "images"
     if op == "prepare" and "session" not in request:
         request["session"] = "mcp-" + uuid4().hex
     try:
@@ -98,7 +100,8 @@ def rpc_error(request_id, code, message):
 
 
 class Connection:
-    def __init__(self, project_dir):
+    def __init__(self, project_dir, image_only=False):
+        self.image_only = image_only
         self.project_dir = project_dir
         self.initialized = False
 
@@ -137,14 +140,14 @@ class Connection:
                 return rpc_error(request_id, -32602, "Unknown tool")
             if not isinstance(arguments, dict):
                 return rpc_error(request_id, -32602, "Expected an object for tool arguments")
-            result = call_tool(self.project_dir, name, arguments)
+            result = call_tool(self.project_dir, name, arguments, image_only=self.image_only)
         else:
             return rpc_error(request_id, -32601, "Method not found")
         return {"jsonrpc": "2.0", "id": request_id, "result": result}
 
 
-def serve(project_dir=None):
-    connection = Connection(Path.cwd() if project_dir is None else Path(project_dir))
+def serve(project_dir=None, *, image_only=False):
+    connection = Connection(Path.cwd() if project_dir is None else Path(project_dir), image_only=image_only)
     for line in sys.stdin.buffer:
         try:
             message = json.loads(line.decode("utf-8"))

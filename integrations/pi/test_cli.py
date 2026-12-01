@@ -218,6 +218,15 @@ def run(binary):
             assert writer != reader
             check_read(fixture.requests[start:], original_png)
         print("PASS two cross-session PNGs reached the Pi provider as native images")
+        for filename in ("tone.wav","red.mp4"):
+            start = len(fixture.requests)
+            proc = subprocess.run([sys.executable, str(HERE.parent/"bridge.py"), "--project-dir", str(project)],
+                input=json.dumps({"op":"create", "attachment_path":str(HERE.parent/"fixtures"/filename)}),
+                text=True,env=env,capture_output=True,check=True)
+            fixture.image_ref = json.loads(proc.stdout)["result"]["ref"]
+            _, _, receipt = one_session("fixture-read-image","wiki_read")
+            assert json.loads(receipt)["representation"] == "description"
+            assert receipt in message_text(fixture.requests[start+1]["messages"][-1])
         manual_compaction(binary, project, env, fixture)
 
 

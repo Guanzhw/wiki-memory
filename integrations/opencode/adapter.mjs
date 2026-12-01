@@ -57,7 +57,7 @@ function memory(python) {
         return format(await prepare(directory, id, undefined, signal, args.prompt));
       }
       const request = { op: name, ...(name === "create" ? fromMessage(args, sessions.get(id)?.task.parts) : args) };
-      if (name === "read" && !fileSupport) request.delivery = "description";
+      if (name === "read") request.delivery = fileSupport ? "host-files" : "description";
 
       if (name !== "ingest" && name !== "delete") {
         await prepare(directory, id, undefined, signal);
@@ -66,6 +66,7 @@ function memory(python) {
       const result = await requestMemory(directory, request, signal, python);
       if (fileSupport && result?.representation === "original" && typeof result.data === "string") {
         const { data, ...meta } = result;
+        if (!meta.media_type.startsWith("image/")) meta.representation = "file-returned-to-host";
         return [{ type: "text", text: JSON.stringify(meta) },
           { type: "file", uri: `data:${meta.media_type};base64,${data}`, mime: meta.media_type, name: meta.filename }];
       }

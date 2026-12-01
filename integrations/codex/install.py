@@ -30,7 +30,7 @@ def hook_command(argv):
 def config_block(project, begin=BEGIN):
     interpreter = sys.executable
     bridge = str(HERE.parent / "bridge.py")
-    args = ["-X", "utf8", "-B", bridge, "mcp", "--project-dir", str(project)]
+    args = ["-X", "utf8", "-B", bridge, "mcp", "--image-only-media", "--project-dir", str(project)]
     hook = hook_command([interpreter, "-X", "utf8", "-B",
                          str(HERE / "session_start.py"), "--project-dir", str(project)])
     # JSON strings and these string arrays are valid TOML.

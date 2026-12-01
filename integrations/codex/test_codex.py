@@ -219,14 +219,23 @@ class CodexIntegration(unittest.TestCase):
             blocks = provider_tool_turn(app, http, reader, 'wiki_read', {'ref': image['ref']}, raw=True)
             self.assertTrue(any(b.get('type') == 'input_image' and b.get('image_url') == 'data:image/png;base64,' + png
                                 for b in blocks), blocks)
+            # Probe the exact outgoing Responses representation for non-image media.
+            for mime, filename in [('audio/wav','tone.wav'), ('video/mp4','red.mp4')]:
+                import base64
+                payload = base64.b64encode((Path(__file__).resolve().parents[1] / 'fixtures' / filename).read_bytes()).decode()
+                asset = app.tool(writer, 'wiki_create', attachment={'filename':filename, 'media_type':mime, 'base64':payload})
+                content = provider_tool_turn(app, http, reader, 'wiki_read', {'ref':asset['ref']}, raw=True)
+                self.assertTrue(all(part['type']=='input_text' for part in content))
+                self.assertIn('"representation": "description"', content[-1]['text'])
+                self.assertNotIn(payload, str(content))
             other = app.request('thread/start', {'cwd':str(project)})['thread']['id']
             app.turn(other)
-            def notice_count(thread, title):
+            def context_count(thread, needle):
                 http.turn_requests.clear()
                 http.trace_turn = True
                 app.turn(thread)
                 http.trace_turn = False
-                return json.dumps(http.turn_requests[-1]['input']).count("updated: " + title)
+                return json.dumps(http.turn_requests[-1]['input']).count(needle)
 
             for n in (2, 4):
                 title = 'panel-' + uuid4().hex
@@ -234,10 +243,15 @@ class CodexIntegration(unittest.TestCase):
                 provider_tool_turn(app, http, reader, 'wiki_read', {'ref': before['ref']})
                 for revision in range(n):
                     app.tool(writer, 'wiki_edit', ref=before['ref'], before=str(revision), after=str(revision+1))
-                self.assertEqual(notice_count(reader, title), 1)
-                self.assertEqual(notice_count(other, title), 0)
+                self.assertEqual(context_count(reader, "updated: " + title), 1)
+                self.assertEqual(context_count(other, "updated: " + title), 0)
                 # Provider may replay the preceding turn's notice in history. No second copy.
-                self.assertLessEqual(notice_count(reader, title), 1)
+                self.assertLessEqual(context_count(reader, "updated: " + title), 1)
+            headline = 'index change ' + uuid4().hex
+            app.tool(writer, 'wiki_edit', ref='objects/index', before='', after=headline)
+            for thread in (other, reader):
+                self.assertEqual(context_count(thread, headline), 1)
+                self.assertLessEqual(context_count(thread, headline), 1)
             hit = app.tool(reader, 'wiki_search', query='AMBER-419', session=session)
             self.assertTrue(hit)
             self.assertIn(old, app.tool(reader, 'wiki_read', ref=receipt['source_path'], session=session))

@@ -98,10 +98,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("transport", nargs="?", choices=("jsonl", "mcp"), default="jsonl")
     parser.add_argument("--project-dir", type=Path, default=Path.cwd())
+    parser.add_argument("--image-only-media", action="store_true", help="Deliver other media as descriptions")
     args = parser.parse_args()
     if args.transport == "mcp":
         from integrations.mcp_server import serve
-        serve(args.project_dir)
+        serve(args.project_dir, image_only=args.image_only_media)
         return
     for line in sys.stdin.buffer:
         try:

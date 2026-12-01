@@ -50,5 +50,8 @@ class MemoryProperties(unittest.TestCase):
                     meta = request("read", ref=media["ref"], session="summary", delivery="description")
                     self.assertEqual(meta["representation"], "description")
                     self.assertNotIn("data", meta)
+                    forwarded = request("read", ref=media["ref"], session="forwarded", delivery="host-files")
+                    self.assertEqual(base64.b64decode(forwarded["data"]), data)
                     request("edit", ref=media["ref"], field="description", before="", after=text)
                     self.assertFalse(request("context", session="summary")["changes"])
+                    self.assertFalse(request("context", session="forwarded")["changes"])
