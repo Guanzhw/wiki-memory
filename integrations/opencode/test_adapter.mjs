@@ -34,7 +34,7 @@ async function host(version, directory) {
     execute = async (name, args) => (await tools[name].execute(args, { sessionID: id })).content;
     compact = () => hooks.compaction({ sessionID: id });
   } else {
-    const tool = Object.assign(spec => spec, { schema: { string: () => ({ optional: () => ({}) }) } });
+    const tool = Object.assign(spec => spec, { schema: { number: () => ({int: () => ({positive: () => ({optional: () => ({})})})}), string: () => ({ optional: () => ({}) }) } });
     const hooks = await createPlugin(python, async () => tool).server({ directory });
     const message = { info: { sessionID: id, id: "m", role: "user" }, parts: [{ type: "text", text: "Which marker?" }] };
     index = async () => {
@@ -95,5 +95,24 @@ test("OpenCode installers and per-turn snapshots", async t => {
     else assert.equal(JSON.parse(response).representation, "description");
     const view = JSON.parse(await api.execute("wiki_prepare", { prompt: "Which orchid?" }));
     assert.ok(view.index.includes(note));
+  }
+});
+
+test("attachment position preserves bytes and filename across host representations", async () => {
+  const {fromMessage} = await import("../object_tools.mjs");
+  for (let n = 1; n <= 32; n++) {
+    const bytes = Buffer.alloc(n, n);
+    const base64 = bytes.toString("base64");
+    const mime = n % 2 ? "audio/wav" : "video/mp4";
+    const filename = "录制-" + n;
+    for (const selected of [
+      {type:"file", filename, url:"data:" + mime + ";base64," + base64},
+      {type:"media", filename, media:{source:{type:"bytes", mediaType:mime, data:bytes}}},
+      {type:"media", filename, media:{source:{type:"base64", mediaType:mime, data:base64}}},
+      {type:"image", filename, mimeType:mime, data:base64},
+    ]) {
+      const parts = [{type:"file",url:"file:///unselected"}, {type:"text",text:"hi"}, selected];
+      assert.deepEqual(fromMessage({attachment_number:2}, parts).attachment, {filename,media_type:mime,base64});
+    }
   }
 });

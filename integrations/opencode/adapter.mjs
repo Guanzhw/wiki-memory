@@ -1,9 +1,9 @@
-import { properties, requiredFields, displayObject, liveIndex } from "../object_tools.mjs";
+import { properties, requiredFields, displayObject, liveIndex, fromMessage } from "../object_tools.mjs";
 import { randomUUID } from "node:crypto";
 import { requestMemory } from "../node_bridge.mjs";
 
 const tools = [
-  ["create", "Create a page or archive an attachment from attachment_path. Optional title, description and project."],
+  ["create", "Create a page or archive an attachment from attachment_path or attachment_number (1-based in latest user message). Optional title, description and project."],
   ["edit", "Edit one unique passage or a title or description at a stable ref."],
   ["ingest", "Save a completed project observation for future sessions.", "source"],
   ["prepare", "Refresh this session's project index for a task.", "prompt"],
@@ -56,7 +56,7 @@ function memory(python) {
       if (name === "prepare") {
         return format(await prepare(directory, id, undefined, signal, args.prompt));
       }
-      const request = { op: name, ...args };
+      const request = { op: name, ...(name === "create" ? fromMessage(args, sessions.get(id)?.task.parts) : args) };
       if (name === "read" && !fileSupport) request.delivery = "description";
 
       if (name !== "ingest" && name !== "delete") {
@@ -83,7 +83,7 @@ export function createPlugin(python, loadV1Tool) {
       await host.session.hook("context", async event => {
         const users = event.messages.filter(message => message.role === "user");
         const user = users.at(-1);
-        const task = user && { id: user.id || String(users.length), text: textOf(user.content) };
+        const task = user && { id: user.id || String(users.length), text: textOf(user.content), parts:user.content };
         const index = await wiki.index(await directory(event.sessionID), event.sessionID, task);
         event.system = event.system.filter(part => !part.text?.startsWith("<wiki-memory-project-index>\n"));
         event.system.push({ type: "text", text: index });
@@ -120,7 +120,7 @@ export function createPlugin(python, loadV1Tool) {
       const definitions = Object.fromEntries(tools.map(([name, description, field]) => [
         `wiki_${name}`, tool({
           description, args: { ...Object.fromEntries(Object.keys(properties(name)).map(k =>
-            [k, requiredFields[name]?.includes(k) ? tool.schema.string() : tool.schema.string().optional()])), project: tool.schema.string().optional(), ...Object.fromEntries(
+            [k, k === "attachment_number" ? tool.schema.number().int().positive().optional() : requiredFields[name]?.includes(k) ? tool.schema.string() : tool.schema.string().optional()])), project: tool.schema.string().optional(), ...Object.fromEntries(
             Object.keys(snapshotFields(name)).map(k => [k, tool.schema.string().optional()])),
             ...(field ? { [field]: requiredFields[name]?.length === 0 ? tool.schema.string().optional() : tool.schema.string() } : {}) },
           execute: (input, ctx) => wiki.execute(ctx.directory, ctx.sessionID, name, field, input, ctx.abort),
@@ -138,7 +138,7 @@ export function createPlugin(python, loadV1Tool) {
           const { sessionID, id } = user.info;
           const memoryID = `${id}-wiki-memory`;
           const parts = user.parts.filter(part => part.id !== memoryID);
-          const index = await wiki.index(host.directory, sessionID, { id, text: textOf(parts) });
+          const index = await wiki.index(host.directory, sessionID, { id, text: textOf(parts), parts });
           // Replace the outbound array rather than mutate any persisted user part.
           user.parts = [{ type: "text", text: index, synthetic: true, id: memoryID, messageID: id, sessionID }, ...parts];
         },

@@ -44,3 +44,5 @@ python3 integrations/opencode/test_host.py --binary /path/to/opencode
 ```
 
 真实 CLI 回归还用两个固定种子生成不同尺寸和像素的 PNG。写入会话归档图片后，测试删除项目中的输入文件，另开会话通过引用读取。回环服务逐字节核对下一次请求的原生图片块。
+
+当前用户消息已经带附件时，agent 可用 `wiki_create(attachment_number=1)` 保存第一个附件，按消息中的附件顺序从 1 编号。附件由宿主提供本地字节或文件位置。回归使用 CLI 的真实附件输入，在另一会话读取并核对图片内容。

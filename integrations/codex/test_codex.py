@@ -186,10 +186,12 @@ class CodexIntegration(unittest.TestCase):
                                        'capabilities': {'experimentalApi': True}})
             app.send({'method':'initialized'})
             hooks = app.request('hooks/list', {'cwds':[str(project)]})['data'][0]['hooks']
-            hook, = [h for h in hooks if h['statusMessage'] == 'Reading project memory']
+            trusted = {h['key']: {'trusted_hash': h['currentHash']} for h in hooks
+                       if h['statusMessage'] in ('Reading project memory', 'Checking project memory changes')}
+            self.assertEqual(len(trusted), 3)
             # Trust only our fixture handler in this disposable test profile, as the /hooks UI does.
             app.request('config/batchWrite', {'edits':[{'keyPath':'hooks.state','mergeStrategy':'upsert',
-                        'value':{hook['key']:{'trusted_hash':hook['currentHash']}}}], 'reloadUserConfig':True})
+                        'value':trusted}], 'reloadUserConfig':True})
             writer = app.request('thread/start', {'cwd':str(project)})['thread']['id']
             old = 'Bench sensor AMBER-419 is ready.'
             new = 'Copper relay B711 was replaced.'
@@ -217,6 +219,25 @@ class CodexIntegration(unittest.TestCase):
             blocks = provider_tool_turn(app, http, reader, 'wiki_read', {'ref': image['ref']}, raw=True)
             self.assertTrue(any(b.get('type') == 'input_image' and b.get('image_url') == 'data:image/png;base64,' + png
                                 for b in blocks), blocks)
+            other = app.request('thread/start', {'cwd':str(project)})['thread']['id']
+            app.turn(other)
+            def notice_count(thread, title):
+                http.turn_requests.clear()
+                http.trace_turn = True
+                app.turn(thread)
+                http.trace_turn = False
+                return json.dumps(http.turn_requests[-1]['input']).count("updated: " + title)
+
+            for n in (2, 4):
+                title = 'panel-' + uuid4().hex
+                before = app.tool(writer, 'wiki_create', title=title, text='0')
+                provider_tool_turn(app, http, reader, 'wiki_read', {'ref': before['ref']})
+                for revision in range(n):
+                    app.tool(writer, 'wiki_edit', ref=before['ref'], before=str(revision), after=str(revision+1))
+                self.assertEqual(notice_count(reader, title), 1)
+                self.assertEqual(notice_count(other, title), 0)
+                # Provider may replay the preceding turn's notice in history. No second copy.
+                self.assertLessEqual(notice_count(reader, title), 1)
             hit = app.tool(reader, 'wiki_search', query='AMBER-419', session=session)
             self.assertTrue(hit)
             self.assertIn(old, app.tool(reader, 'wiki_read', ref=receipt['source_path'], session=session))

@@ -48,6 +48,8 @@ class Fixture(BaseHTTPRequestHandler):
             latest = message_text(last)
             if latest == WRITE:
                 call = ("wiki_ingest", {"source": self.server.source})
+            elif "fixture-upload" in latest:
+                call = ("wiki_create", {"attachment_number": 1})
             elif latest == "fixture-save-image":
                 call = ("wiki_create", {"attachment_path": "sample.png"})
             elif latest == "fixture-read-image":
@@ -167,10 +169,10 @@ def run(binary):
                 raise RuntimeError(f"Pi exited {p.returncode}: {p.stderr[-1200:]}")
             return p.stdout
 
-        def one_session(prompt, name):
+        def one_session(prompt, name, *attachments):
             before = len(fixture.requests)
             out = invoke("--mode", "json", "--model", "wiki-fixture/replay", "--thinking", "off",
-                         "--tools", "wiki_ingest,wiki_create,wiki_read", "--no-mcp", prompt)
+                         "--tools", "wiki_ingest,wiki_create,wiki_read", "--no-mcp", *attachments, prompt)
             events = [json.loads(line) for line in out.splitlines() if line.startswith("{")]
             session, = [event["id"] for event in events if event["type"] == "session"]
             tool_events = [event for event in events if event["type"] == "tool_execution_end"]
@@ -207,7 +209,8 @@ def run(binary):
             original_png = sample_png(seed)
             path = project / "sample.png"
             path.write_bytes(original_png)
-            writer, _, receipt = one_session("fixture-save-image", "wiki_create")
+            writer, _, receipt = (one_session("fixture-upload", "wiki_create", "@sample.png") if seed == 31
+                                  else one_session("fixture-save-image", "wiki_create"))
             fixture.image_ref = json.loads(receipt)["ref"]
             path.unlink()
             start = len(fixture.requests)

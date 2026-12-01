@@ -1,4 +1,4 @@
-import { properties, requiredFields, displayObject, liveIndex } from "../object_tools.mjs";
+import { properties, requiredFields, displayObject, liveIndex, fromMessage } from "../object_tools.mjs";
 import { randomUUID } from "node:crypto";
 import { requestMemory as request } from "../node_bridge.mjs";
 
@@ -43,6 +43,7 @@ export default function wikiMemory(pi) {
     views.delete(JSON.stringify([ctx.cwd, session(ctx)]));
   });
   pi.on("context", async (event, ctx) => {
+    state(ctx).attachments = event.messages.findLast(m => m.role === "user")?.content;
     const index = await liveIndex(await prepare(ctx, event.messages), state(ctx),
       op => request(ctx.cwd, { ...op, session: session(ctx) }));
     // Pi applies this hook to a request copy. A view never enters the persistent transcript.
@@ -52,7 +53,7 @@ export default function wikiMemory(pi) {
   });
 
   const tools = [
-    ["create", "Create a page or archive an attachment from attachment_path. Optional title, description and project."],
+    ["create", "Create a page or archive an attachment from attachment_path or attachment_number (1-based in latest user message). Optional title, description and project."],
     ["edit", "Edit one unique passage or a title or description at a stable ref."],
     ["prepare", "Refresh this task's project index after new information arrives.", "prompt", "Task to use when preparing the index."],
     ["ingest", "Store a reusable completed observation in this project's memory.", "source", "Exact observation to store."],
@@ -87,7 +88,7 @@ export default function wikiMemory(pi) {
           current.view = undefined;
           result = (await prepare(ctx)).index;
         } else {
-          const operation = { op, ...args };
+          const operation = { op, ...(op === "create" ? fromMessage(args, state(ctx).attachments) : args) };
           if (op === "read") operation.delivery = "images";
 
           if (op !== "ingest" && op !== "delete") {

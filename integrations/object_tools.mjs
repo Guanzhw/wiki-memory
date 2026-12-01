@@ -1,4 +1,5 @@
 // Object fields shared by the two JavaScript host adapters.
+import { fileURLToPath } from "node:url";
 export const extraFields = {
   create: ["title", "text", "kind", "description", "attachment_path"],
   edit: ["ref", "before", "after", "field"],
@@ -7,7 +8,26 @@ export const extraFields = {
 };
 export const requiredFields = { create: [], edit: ["ref", "before", "after"], search: [] };
 export function properties(op) {
-  return Object.fromEntries((extraFields[op] ?? []).map(name => [name, { type: "string" }]));
+  const fields = Object.fromEntries((extraFields[op] ?? []).map(name => [name, { type: "string" }]));
+  if (op === "create") fields.attachment_number = {type:"integer", minimum:1, description:"1-based attachment in the latest user message"};
+  return fields;
+}
+export function fromMessage(args, parts) {
+  if (args.attachment_number === undefined) return args;
+  if (args.attachment_path !== undefined || args.attachment !== undefined) throw new Error("Select one attachment source");
+  const items = Array.isArray(parts) ? parts.filter(p => p.type === "image" || p.type === "file" || p.type === "media") : [];
+  const item = items[args.attachment_number - 1];
+  if (!item) throw new Error("No such attachment in the latest user message");
+  const {attachment_number, ...request} = args;
+  const source = item.media?.source;
+  const uri = item.uri ?? item.url ?? source?.url ?? "";
+  const match = /^data:([^;,]+);base64,([\s\S]*)$/.exec(uri);
+  if (uri.startsWith("file:")) return {...request, attachment_path:fileURLToPath(uri)};
+  const mime = item.mimeType || item.mime || source?.mediaType || match?.[1];
+  const data = item.data ?? (source?.type === "bytes" ? Buffer.from(source.data).toString("base64") : source?.data) ?? match?.[2];
+  if (!mime || typeof data !== "string") throw new Error("Host did not provide attachment bytes or a file");
+  return {...request, attachment: {filename:item.filename || item.name || "attachment-" + attachment_number,
+    media_type:mime, base64:data}};
 }
 export function displayObject(result, images) {
   if (!result || result.representation !== "original" || typeof result.data !== "string") return null;

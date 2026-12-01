@@ -40,12 +40,16 @@ class FixtureHandler(BaseHTTPRequestHandler):
         tools = {t['function']['name'] for t in data.get('tools', [])}
         calls = {
             'fixture-write': ('wiki_ingest', {'source': FIRST}),
+            'fixture-upload': ('wiki_create', {'attachment_number':1}),
             'fixture-save-image': ('wiki_create', {'attachment_path':'sample.png'}),
             'fixture-read-image': ('wiki_read', {'ref': getattr(self.server, 'image_ref', '')}),
             'fixture-find': ('wiki_search', {'query': 'TITANIUM-783'}),
             'fixture-compact': ('wiki_list', {}),
         }
-        tool = calls.get(message['content']) if message['role'] == 'user' and isinstance(message['content'], str) else None
+        content = message['content']
+        if isinstance(content, list):
+            content = next((p['text'] for p in content if p.get('type') == 'text' and p['text'] in calls), '')
+        tool = calls.get(content) if message['role'] == 'user' else None
         if tool and 'execute' in tools:
             if message['content'] == 'fixture-compact':
                 # While this real model step is in flight, queue an actual compaction.
@@ -152,7 +156,8 @@ def verify(binary):
             path = project / "sample.png"
             path.write_bytes(original_png)
             start = len(stub.requests)
-            image_writer = session(invoke(*run, 'fixture-save-image'))
+            image_writer = session(invoke(*run, '--file', str(path), 'fixture-upload') if seed == 31
+                                   else invoke(*run, 'fixture-save-image'))
             tools = [m['content'] for req in stub.requests[start:] for m in req['messages'] if m['role'] == 'tool']
             refs = set(re.findall(r'wiki://[^/" ]+/objects/[a-f0-9]{32}', str(tools)))
             assert len(refs) == 1, tools
