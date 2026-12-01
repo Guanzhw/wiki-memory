@@ -39,7 +39,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
         message = data['messages'][-1]
         tools = {t['function']['name'] for t in data.get('tools', [])}
         calls = {
-            'fixture-write': ('wiki_ingest', {'source': FIRST}),
+            'fixture-write': ('wiki_create', {'kind':'source', 'text': FIRST}),
             'fixture-upload': ('wiki_create', {'attachment_number':1}),
             'fixture-save-image': ('wiki_create', {'attachment_path':'sample.png'}),
             'fixture-read-image': ('wiki_read', {'ref': getattr(self.server, 'image_ref', '')}),

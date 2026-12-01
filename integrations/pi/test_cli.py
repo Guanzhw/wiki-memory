@@ -47,7 +47,7 @@ class Fixture(BaseHTTPRequestHandler):
         if last["role"] == "user":
             latest = message_text(last)
             if latest == WRITE:
-                call = ("wiki_ingest", {"source": self.server.source})
+                call = ("wiki_create", {"kind":"source","text": self.server.source})
             elif "fixture-upload" in latest:
                 call = ("wiki_create", {"attachment_number": 1})
             elif latest == "fixture-save-image":
@@ -172,7 +172,7 @@ def run(binary):
         def one_session(prompt, name, *attachments):
             before = len(fixture.requests)
             out = invoke("--mode", "json", "--model", "wiki-fixture/replay", "--thinking", "off",
-                         "--tools", "wiki_ingest,wiki_create,wiki_read", "--no-mcp", *attachments, prompt)
+                         "--tools", "wiki_create,wiki_read", "--no-mcp", *attachments, prompt)
             events = [json.loads(line) for line in out.splitlines() if line.startswith("{")]
             session, = [event["id"] for event in events if event["type"] == "session"]
             tool_events = [event for event in events if event["type"] == "tool_execution_end"]
@@ -192,7 +192,7 @@ def run(binary):
         version = invoke("--version").strip()
         invoke("install", str(HERE))
         assert not fixture.requests, "Installation sent a provider request"
-        writer, empty, receipt = one_session(WRITE, "wiki_ingest")
+        writer, empty, receipt = one_session(WRITE, "wiki_create")
         assert fixture.source not in json.dumps(empty, ensure_ascii=False)
         receipt = json.loads(receipt)
         assert receipt["created"] and receipt["source_path"].endswith(".md")
@@ -204,7 +204,7 @@ def run(binary):
         assert len(indexes) == 1 and fixture.source in indexes[0] and LINK.search(indexes[0])
         assert original == fixture.source
         print(f"Pi {version}: two CLI sessions {writer}, {reader}; four loopback requests; "
-              f"wiki_ingest receipt {receipt['source_path']}, fresh dispatch index and wiki_read original verified.")
+              f"wiki_create receipt {receipt['source_path']}, fresh dispatch index and wiki_read original verified.")
         for seed in (7, 31):
             original_png = sample_png(seed)
             path = project / "sample.png"

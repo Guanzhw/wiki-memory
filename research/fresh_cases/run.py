@@ -49,7 +49,7 @@ def stage(project, arm, case, rng):
             index = subprocess.check_output(cmd+["project",name], text=True)
         else:
             for i, note in enumerate(notes):
-                call("ingest", source=note)
+                call("create", kind="source", text=note)
             if arm in ("image", "description"):
                 from PIL import Image, ImageDraw, ImageFont
                 letters = list("ABCDEFGH")
@@ -134,7 +134,10 @@ def main():
                                     sources = run_request(project,dict(op="search",kind="source"))
                                     ref, = [s["ref"] for s in sources if s["title"]=="Panel record"]
                                     body = run_request(project,dict(op="read",ref=ref))
-                                    assert body["representation"] == ("original" if arm=="image" else "text")
+                                    if arm == "image":
+                                        assert body["representation"] == "original"
+                                    else:
+                                        assert body == "Panel acceptance record. One red indicator marks the failed port."
                                 else:
                                     assert any(expected in str(hit) for hit in hits)
                         result={"fixture_ready":True}

@@ -20,8 +20,8 @@ async function openCode() {
     tool: { transform: async register => register({ add: spec => tools.set(spec.name, spec) }) },
   });
   if (input.action === "ingest") {
-    const tool = tools.get("wiki_ingest");
-    return JSON.parse((await tool.execute({ source: input.source }, { sessionID })).content);
+    const tool = tools.get("wiki_create");
+    return JSON.parse((await tool.execute({ kind: "source", text: input.source }, { sessionID })).content);
   }
   const context = {
     sessionID, system: [],
@@ -48,7 +48,7 @@ async function pi() {
     return result.content[0].text;
   }
   const original = await execute("wiki_read", { ref: input.ref });
-  const receipt = JSON.parse(await execute("wiki_ingest", { source: input.source }));
+  const receipt = JSON.parse(await execute("wiki_create", { kind: "source", text: input.source }));
   return { index, original, receipt };
 }
 

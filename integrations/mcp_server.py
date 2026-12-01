@@ -3,13 +3,12 @@ import json
 from pathlib import Path
 import sqlite3
 import sys
-from uuid import uuid4
 
 from integrations.bridge import run_request
 
 
 PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
-SESSION = "Snapshot key returned by wiki_prepare. Omit to read the latest project state."
+SESSION = "Optional host-provided snapshot key. Omit to read the latest project state."
 
 
 def tool(name, description, fields, required=()):
@@ -26,18 +25,14 @@ def tool(name, description, fields, required=()):
 
 
 TOOLS = {t["name"]: t for t in (
-    tool("create", "Create a reusable knowledge page or save a reference attachment.", {
+    tool("create", "Create an editable page (default), archive verbatim text with kind=source, or save an attachment.", {
         "text":"Page body", "title":"Display title", "description":"Description", "kind":"page or source",
         "attachment_path":"Attachment file path on the MCP host, relative to project directory or absolute",
         "attachment":"Inline attachment"}),
     tool("edit", "Replace one unique passage of text, title or description at a stable ref.",
          {"ref":"Object or editable INDEX ref","before":"Old passage","after":"Replacement","field":"text, title or description"},
          ["ref","before","after"]),
-    tool("ingest", "Archive source material for reuse. Use wiki_create for a new maintainable fact and wiki_edit when that fact changes. Skip recaps and change notes.",
-         {"source": "Complete observation text to archive verbatim."}, ["source"]),
-    tool("prepare", "Build the current task's project index and pin its source snapshot.",
-         {"prompt": "The current task.", "session": "Optional snapshot key. Generated if omitted."}, ["prompt"]),
-    tool("delete", "Remove an original source from current project memory.",
+    tool("delete", "Delete a page, attachment or archived source by ref; deleting the editable INDEX clears it.",
          {"ref": "Original source path or wiki link."}, ["ref"]),
     tool("list", "List logical wiki pages and original source references.", {"session": SESSION}),
     tool("read", "Read a complete wiki page or original source.",
@@ -82,16 +77,12 @@ def call_tool(project_dir, name, arguments, *, image_only=False):
     request = {"op": op, **arguments}
     if op == "read" and image_only:
         request["delivery"] = "images"
-    if op == "prepare" and "session" not in request:
-        request["session"] = "mcp-" + uuid4().hex
     try:
         result = run_request(project_dir, request)
     except OSError as exc:
         return tool_result(exc.strerror or type(exc).__name__, error=True)
     except (KeyError, ValueError, TypeError, sqlite3.Error) as exc:
         return tool_result(str(exc), error=True)
-    if op == "prepare":
-        result = {**result, "session": request["session"]}
     return tool_result(result)
 
 

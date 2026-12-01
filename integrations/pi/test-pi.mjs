@@ -46,7 +46,7 @@ try {
     session.appendMessage({ role: "user", content: prompt, timestamp: Date.now() });
     const tools = wrapRegisteredTools(runner.getAllRegisteredTools(), runner);
     const names = tools.map(tool => tool.name).filter(name => name.startsWith("wiki_")).sort();
-    assert.deepEqual(names, ["wiki_create", "wiki_delete", "wiki_edit", "wiki_ingest", "wiki_list", "wiki_prepare", "wiki_read", "wiki_search"]);
+    assert.deepEqual(names, ["wiki_create", "wiki_delete", "wiki_edit", "wiki_list", "wiki_read", "wiki_search"]);
     return {
       runner, session,
       rawTool: (name, args) => tools.find(tool => tool.name === name).execute("test-call", args),
@@ -73,7 +73,7 @@ try {
   const question = "Which markers are recorded?";
   const author = await open(projects[0], question);
   const source = "The original 标记 is marble-8317.";
-  const receipt = JSON.parse(await author.tool("wiki_ingest", { source }));
+  const receipt = JSON.parse(await author.tool("wiki_create", { kind: "source", text: source }));
   const reader = await open(projects[0], question);
   assert.notEqual(author.session.getSessionId(), reader.session.getSessionId());
   assert.match(await reader.view(), /marble-8317/);
@@ -89,17 +89,17 @@ try {
   await author.tool("wiki_edit", {ref:media.ref, field:"description", before:"", after:"diagram"});
   assert.ok((await reader.view()).includes("updated: preview.png"));
 
-  await author.tool("wiki_ingest", { source: "The secondary marker is coral-9428." });
+  await author.tool("wiki_create", { kind: "source", text: "The secondary marker is coral-9428." });
   assert.doesNotMatch(await reader.view(), /coral-9428/);
   const id = reader.session.appendCompaction("Synthetic summary", null, 1500);
   await reader.runner.emit({ type: "session_compact", compactionEntry: reader.session.getEntry(id),
     reason: "manual", fromExtension: false, willRetry: false });
   assert.match(await reader.view(), /coral-9428/);
 
-  await author.tool("wiki_ingest", { source: "The final marker is cobalt-5307." });
-  assert.match(await reader.tool("wiki_prepare", { prompt: question }), /cobalt-5307/);
-  assert.match(await reader.view(), /cobalt-5307/);
-  const shared = JSON.parse(await author.tool("wiki_ingest", { project: "payments", source: "refund-key-551" }));
+  await author.tool("wiki_create", { kind: "source", text: "The final marker is cobalt-5307." });
+  assert.match(await (await open(projects[0], question)).view(), /cobalt-5307/);
+
+  const shared = JSON.parse(await author.tool("wiki_create", { project: "payments", kind: "source", text: "refund-key-551" }));
   await writeFile(path.join(projects[1], ".wiki-memory.json"), JSON.stringify({ shared_projects: { payments: "Refund protocol" } }));
   const isolated = await open(projects[1], question);
   assert.doesNotMatch(await isolated.view(), /marble-8317|coral-9428|cobalt-5307/);
@@ -120,7 +120,7 @@ try {
     assert.deepEqual(errors, []);
     assert.equal(extensions.some(ext => ext.tools.has("wiki_read")), project === projects[1] && trusted);
   }
-  console.log("Personal and project Pi CLI installs, SDK load, eight tools, cross-session recall, ephemeral index, compaction refresh and project isolation passed.");
+  console.log("Personal and project Pi CLI installs, SDK load, six tools, cross-session recall, ephemeral index, compaction refresh and project isolation passed.");
 } finally {
   await rm(temp, { recursive: true, force: true });
 }

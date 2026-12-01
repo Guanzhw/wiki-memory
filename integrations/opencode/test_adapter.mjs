@@ -77,14 +77,14 @@ test("OpenCode installers and per-turn snapshots", async t => {
     const api = await host(version, directory);
     const note = "The synthetic marker is ORCHID-42.";
     assert.ok(!(await api.index()).includes(note));
-    const stored = JSON.parse(await api.execute("wiki_ingest", { source: note }));
+    const stored = JSON.parse(await api.execute("wiki_create", { kind: "source", text: note }));
     assert.ok(!(await api.index()).includes(note));
     assert.deepEqual(JSON.parse(await api.execute("wiki_search", { query: "ORCHID-42" })), []);
     await api.compact();
     assert.ok((await api.index()).includes(note));
     assert.ok((await api.execute("wiki_read", { ref: stored.source_path })).includes(note));
     assert.ok(JSON.parse(await api.execute("wiki_list", {})).includes(stored.source_path));
-    const shared = JSON.parse(await api.execute("wiki_ingest", { project: "payments", source: "shared policy" }));
+    const shared = JSON.parse(await api.execute("wiki_create", { project: "payments", kind: "source", text: "shared policy" }));
     assert.equal(await api.execute("wiki_read", { ref: shared.source_ref }), "shared policy");
     assert.ok(JSON.parse(await api.execute("wiki_list", { project: "payments" })).includes(shared.source_ref));
     const png = "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR4nGN4ZyxIEmIY1TCqYfhqAACLizIQZbQGJAAAAABJRU5ErkJggg==";
@@ -93,7 +93,7 @@ test("OpenCode installers and per-turn snapshots", async t => {
     const response = await api.execute("wiki_read", {ref:media.ref});
     if (version === 2) assert.equal(response[1].uri, "data:image/png;base64," + png);
     else assert.equal(JSON.parse(response).representation, "description");
-    const view = JSON.parse(await api.execute("wiki_prepare", { prompt: "Which orchid?" }));
+    const view = { index: await api.index() };
     assert.ok(view.index.includes(note));
   }
 });

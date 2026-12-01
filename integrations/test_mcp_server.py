@@ -16,7 +16,7 @@ except ImportError:
 
 
 BRIDGE = Path(__file__).with_name("bridge.py").resolve()
-TOOLS = {"wiki_create","wiki_edit","wiki_delete", "wiki_ingest", "wiki_prepare", "wiki_list", "wiki_read", "wiki_search"}
+TOOLS = {"wiki_create","wiki_edit","wiki_delete", "wiki_list", "wiki_read", "wiki_search"}
 
 
 def frame(number, method, **params):
@@ -44,8 +44,8 @@ class StdioTests(unittest.TestCase):
                     b"{\xff}\n", frame("early", "tools/list"), initialization("future-version"),
                     frame(None, "notifications/initialized"), frame(2, "ping"), frame(3, "tools/list"),
                     frame(4, "tools/call", name="other"), frame(5, "tools/call", name="wiki_read", arguments={}),
-                    frame(6, "tools/call", name="wiki_ingest", arguments={"source": "茶", "project": "other"}),
-                    frame(7, "tools/call", name="wiki_ingest", arguments={"source": "茶杯标为蓝色。"}),
+                    frame(6, "tools/call", name="wiki_create", arguments={"kind":"source","text": "茶", "project": "other"}),
+                    frame(7, "tools/call", name="wiki_create", arguments={"kind":"source","text": "茶杯标为蓝色。"}),
                     frame(8, "tools/call", name="wiki_search", arguments={"query": "蓝色"}),
                     frame(9, "tools/call", name="wiki_search", arguments={"query": 2}),
                 ]), capture_output=True, check=True, timeout=15)
@@ -101,22 +101,28 @@ class SDKTests(unittest.IsolatedAsyncioTestCase):
                     self.assertNotIn(str(root), text)
                     return text if name == "read" else json.loads(text)
 
-                saved = await call(first, "ingest", source="Use port 8317.")
-                view = await call(second, "prepare", prompt="Which port?")
+                saved = await call(first, "create", kind="source", text="Use port 8317.")
+                def host_prepare(session, prompt):
+                    req = {"op":"prepare", "session":session, "prompt":prompt}
+                    proc = subprocess.run([sys.executable, str(BRIDGE), "--project-dir", str(project)],
+                                          input=json.dumps(req), text=True, capture_output=True, check=True,
+                                          env=dict(os.environ, WIKI_MEMORY_STORE=str(root / "private store")))
+                    return json.loads(proc.stdout)["result"]
+                view = host_prepare("reader", "Which port?")
                 self.assertIn("8317", view["index"])
                 snapshot = view["session"]
                 self.assertEqual(await call(second, "read", ref=saved["source_path"], session=snapshot),
                                  "Use port 8317.")
 
-                outputs = await asyncio.gather(call(first, "ingest", source="茶杯改成蓝色。"),
-                                               call(second, "ingest", source="Tag: red notebook."))
+                outputs = await asyncio.gather(call(first, "create", kind="source", text="茶杯改成蓝色。"),
+                                               call(second, "create", kind="source", text="Tag: red notebook."))
                 self.assertNotEqual(outputs[0]["source_path"], outputs[1]["source_path"])
                 self.assertIn("蓝色", str(await call(first, "search", query="蓝色")))
                 self.assertIn("red notebook", str(await call(second, "search", query="red notebook")))
                 self.assertEqual(await call(first, "search", query="蓝色", session=snapshot), [])
                 self.assertEqual(await call(other, "search", query="8317"), [])
                 self.assertIn(saved["source_path"], await call(second, "list"))
-                independent = await call(first, "prepare", prompt="Latest?")
+                independent = host_prepare("another-reader", "Latest?")
                 self.assertNotEqual(snapshot, independent["session"])
                 self.assertTrue((await call(first, "delete", ref=saved["source_path"]))["deleted"])
                 self.assertEqual(await call(second, "search", query="8317"), [])

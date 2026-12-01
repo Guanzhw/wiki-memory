@@ -25,6 +25,12 @@ class MemoryProperties(unittest.TestCase):
                              for _ in range(rng.randrange(2, 10))]
                     text = "\n".join(lines)
                     item = request("ingest", source=text)
+                    archived = request("create", kind="source", text=text, title=f"原件 {seed}",
+                                       description=f"fixture-{seed}.")
+                    self.assertFalse(archived["created"])
+                    self.assertEqual(archived["ref"], item["source_ref"])
+                    labeled = request("search", kind="source", query=f"fixture-{seed}.")
+                    self.assertEqual([hit["ref"] for hit in labeled], [archived["ref"]])
                     first, last = sorted(rng.choices(range(1, len(lines)+1), k=2))
                     self.assertEqual(request("read", ref=item["source_path"][:-3]), text)
                     self.assertEqual(request("read", ref=item["source_ref"]+f"#L{first}-L{last}"),

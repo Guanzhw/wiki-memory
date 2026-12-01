@@ -197,9 +197,9 @@ class CodexIntegration(unittest.TestCase):
             new = 'Copper relay B711 was replaced.'
             (project / '.wiki-memory.json').write_text(json.dumps({'shared_projects': {
                 'payments': {'description': 'Refund protocol', 'mode': 'index'}}}))
-            shared = app.tool(writer, 'wiki_ingest', project='payments', source='shared refund policy')
+            shared = app.tool(writer, 'wiki_create', project='payments', kind='source', text='shared refund policy')
             self.assertEqual('shared refund policy', app.tool(writer, 'wiki_read', ref=shared['source_ref']))
-            receipt = app.tool(writer, 'wiki_ingest', source=old)
+            receipt = app.tool(writer, 'wiki_create', kind="source", text=old)
             reader = app.request('thread/start', {'cwd':str(project)})['thread']['id']
             self.assertNotEqual(writer, reader)
             png = 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR4nGN4ZyxIEmIY1TCqYfhqAACLizIQZbQGJAAAAABJRU5ErkJggg=='
@@ -255,9 +255,9 @@ class CodexIntegration(unittest.TestCase):
             hit = app.tool(reader, 'wiki_search', query='AMBER-419', session=session)
             self.assertTrue(hit)
             self.assertIn(old, app.tool(reader, 'wiki_read', ref=receipt['source_path'], session=session))
-            app.tool(writer, 'wiki_ingest', source=new)
+            app.tool(writer, 'wiki_create', kind="source", text=new)
             self.assertFalse(app.tool(reader, 'wiki_search', query='B711', session=session))
-            app.tool(writer, 'wiki_ingest', project='payments', source='Shared revision V82.')
+            app.tool(writer, 'wiki_create', project='payments', kind='source', text='Shared revision V82.')
             app.request('thread/compact/start', {'threadId':reader})
             app.wait_for_turn()
             app.turn(reader)
@@ -267,7 +267,7 @@ class CodexIntegration(unittest.TestCase):
 
             marker = 'Turn-level marker: ' + uuid4().hex
             write_thread = app.request('thread/start', {'cwd': str(project)})['thread']['id']
-            written = provider_tool_turn(app, http, write_thread, 'wiki_ingest', {'source': marker})
+            written = provider_tool_turn(app, http, write_thread, 'wiki_create', {'kind':'source', 'text': marker})
             self.assertNotIn(marker, json.dumps(http.turn_requests[0]['input']))
             receipt = json.loads(written)
             self.assertTrue(receipt['created'])

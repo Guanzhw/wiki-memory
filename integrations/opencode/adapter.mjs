@@ -1,14 +1,11 @@
 import { properties, requiredFields, displayObject, liveIndex, fromMessage } from "../object_tools.mjs";
-import { randomUUID } from "node:crypto";
 import { requestMemory } from "../node_bridge.mjs";
 
 const tools = [
-  ["create", "Create a reusable knowledge page or save a reference attachment from attachment_path or attachment_number (1-based in latest user message). Optional title, description and project."],
+  ["create", "Create an editable page (default), archive verbatim text with kind=source, or save an attachment from attachment_path or attachment_number (1-based in latest user message). Optional title, description and project."],
   ["edit", "Edit one unique passage or a title or description at a stable ref."],
-  ["ingest", "Archive source material for reuse. Use wiki_create for a new maintainable fact and wiki_edit when that fact changes. Skip recaps and change notes.", "source"],
-  ["prepare", "Refresh this session's project index for a task.", "prompt"],
   ["list", "List the logical wiki pages in the current snapshot."],
-  ["delete", "Remove an original source from current project memory.", "ref"],
+  ["delete", "Delete a page, attachment or archived source by ref; deleting the editable INDEX clears it.", "ref"],
   ["read", "Read a logical wiki page or original source from the current snapshot.", "ref"],
   ["search", "Find literal text in the current snapshot.", "query"],
 ];
@@ -29,13 +26,13 @@ function format(result) {
 // message or compaction starts a fresh view; other sessions keep their snapshots.
 function memory(python) {
   const sessions = new Map();
-  function prepare(directory, id, task, signal, promptOverride) {
+  function prepare(directory, id, task, signal) {
     const old = sessions.get(id);
     const current = task ?? old?.task ?? { id: "", text: "" };
-    if (promptOverride === undefined && old?.directory === directory && old.task.id === current.id && old.task.text === current.text && old.view) return old.view;
+    if (old?.directory === directory && old.task.id === current.id && old.task.text === current.text && old.view) return old.view;
     const entry = { directory, task: current, pending: old?.pending };
     sessions.set(id, entry);
-    entry.view = requestMemory(directory, { op: "prepare", session: `opencode:${id}`, prompt: promptOverride ?? current.text }, signal, python)
+    entry.view = requestMemory(directory, { op: "prepare", session: `opencode:${id}`, prompt: current.text }, signal, python)
       .catch(error => { delete entry.view; throw error; });
     return entry.view;
   }
@@ -49,17 +46,10 @@ function memory(python) {
       return `<wiki-memory-project-index>\n${index}\n</wiki-memory-project-index>`;
     },
     async execute(directory, id, name, field, args, signal, fileSupport = false) {
-      if (name === "prepare" && args.project) {
-        return format(await requestMemory(directory, { op: name, project: args.project, prompt: args.prompt,
-          session: args.session ?? randomUUID() }, signal, python));
-      }
-      if (name === "prepare") {
-        return format(await prepare(directory, id, undefined, signal, args.prompt));
-      }
       const request = { op: name, ...(name === "create" ? fromMessage(args, sessions.get(id)?.task.parts) : args) };
       if (name === "read") request.delivery = fileSupport ? "host-files" : "description";
 
-      if (name !== "ingest" && name !== "delete") {
+      if (["read", "list", "search"].includes(name)) {
         await prepare(directory, id, undefined, signal);
         request.default_session = `opencode:${id}`;
       }

@@ -1,6 +1,6 @@
 # Codex CLI 接入 wiki-memory
 
-在要使用记忆的项目里安装一次。安装器把本地 MCP 服务和 `SessionStart`、`UserPromptSubmit`、`PostToolUse` 钩子添加到该项目的 `.codex/config.toml`。Codex 在新会话、恢复和上下文压缩后自动注入项目索引，agent 可通过八个 MCP 工具查阅和写入。记忆内容和索引由 R07 引擎生成。
+在要使用记忆的项目里安装一次。安装器把本地 MCP 服务和 `SessionStart`、`UserPromptSubmit`、`PostToolUse` 钩子添加到该项目的 `.codex/config.toml`。Codex 在新会话、恢复和上下文压缩后自动注入项目索引，agent 可通过六个 MCP 工具查阅和写入。记忆内容和索引由 R07 引擎生成。
 
 页面编辑、INDEX、媒体和各宿主能够返回的内容见[统一工具示例](../../README.md#维护页面和媒体)。升级 Codex 钩子时需重新运行其安装器。
 
@@ -27,17 +27,15 @@ codex
 
 ## 验证
 
-从目标项目运行 `codex mcp get wiki_memory --json`，应看到已启用的 `stdio` 服务。打开新会话，让 agent “用 `wiki_ingest` 记住这条项目决定：预发布端口为 8317”。再启动独立会话，询问预发布端口并要求通过 `wiki_search`、`wiki_read` 核对先前记录。可用 `/compact` 验证压缩后的会话也能获得最新索引。
+从目标项目运行 `codex mcp get wiki_memory --json`，应看到已启用的 `stdio` 服务。打开新会话，让 agent “用 `wiki_create` 记住这条项目决定：预发布端口为 8317”。再启动独立会话，询问预发布端口并要求通过 `wiki_search`、`wiki_read` 核对先前记录。可用 `/compact` 验证压缩后的会话也能获得最新索引。
 
 | MCP 工具 | 用途 |
 |---|---|
 | `wiki_create`、`wiki_edit` | 创建页面或媒体，更新正文、标题、说明与 INDEX |
-| `wiki_ingest` | 把明确选定的一条观察作为完整来源归档 |
-| `wiki_prepare` | 根据具体任务刷新或创建阅读视图 |
 | `wiki_delete` | 按来源引用删除当前记忆，已有会话刷新后可见 |
 | `wiki_list`、`wiki_search`、`wiki_read` | 列出、查找及打开归档来源或阅读页 |
 
-首次注入时 Codex 尚未提供任务文本，钩子使用空查询生成项目索引，同时传入 `codex:<session_id>` 作为该会话的快照键。将此键传给查询工具可阅读当时注入的视图；省略它可查询当前已归档的资料。收到 `compact` 事件后，钩子在同一键上刷新视图。钩子和 MCP 服务使用同一个项目绑定，也支持宿主设置的 `WIKI_MEMORY_STORE` 与 `WIKI_MEMORY_PROJECT`。由 agent 调用 `wiki_ingest` 选择要留存的内容。
+首次注入时 Codex 尚未提供任务文本，钩子使用空查询生成项目索引，同时传入 `codex:<session_id>` 作为该会话的快照键。将此键传给查询工具可阅读当时注入的视图；省略它可查询当前已归档的资料。收到 `compact` 事件后，钩子在同一键上刷新视图。钩子和 MCP 服务使用同一个项目绑定，也支持宿主设置的 `WIKI_MEMORY_STORE` 与 `WIKI_MEMORY_PROJECT`。由 agent 调用 `wiki_create` 选择要留存的内容。
 
 ## 移除与测试
 
@@ -51,6 +49,6 @@ python3 "$HOME/wiki-memory/integrations/codex/install.py" --project "$PWD" --rem
 python3 -B -m unittest discover -s integrations/codex -p 'test_*.py' -v
 ```
 
-真实宿主测试覆盖两条工具路径。它先通过 app-server 的 `mcpServer/tool/call` 核对固定快照和压缩。随后用两个独立线程运行普通 agent 回合：本机 Responses 应答发出 `function_call`，Codex 调度 `wiki_ingest` 或 `wiki_read`，并把带相同 `call_id` 的工具结果发回。读线程在第一次出站、尚无任何工具结果时，开发者上下文已包含写线程保存的随机标记。
+真实宿主测试覆盖两条工具路径。它先通过 app-server 的 `mcpServer/tool/call` 核对固定快照和压缩。随后用两个独立线程运行普通 agent 回合：本机 Responses 应答发出 `function_call`，Codex 调度 `wiki_create` 或 `wiki_read`，并把带相同 `call_id` 的工具结果发回。读线程在第一次出站、尚无任何工具结果时，开发者上下文已包含写线程保存的随机标记。
 
 已用三个独立 Codex 会话核对定向通知。一个会话实际调用 MCP 读取对象，另一会话连续修订其正文；下一次读者请求携带一条更新提示，从未读过的会话收到零条。普通 MCP 调用支持内联附件或宿主路径；Codex 的 UserPromptSubmit 钩子只给插件提示文本，没有暴露聊天附件句柄。

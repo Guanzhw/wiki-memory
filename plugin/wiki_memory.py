@@ -192,7 +192,7 @@ class WikiMemory:
                 raise ValueError("Prepare this project session first")
             return self.generations / state[0], state[1]
 
-    def ingest(self, source):
+    def ingest(self, source, *, title=None, description=None):
         """Archive one completed UTF-8 observation, preserving its exact input bytes."""
         if not isinstance(source, bytes):
             raise TypeError("ingest expects original UTF-8 bytes")
@@ -210,7 +210,20 @@ class WikiMemory:
                     new_head = uuid4().hex
                     pending.rename(self.generations / new_head)
                     db.execute("UPDATE project SET head=? WHERE id=1", (new_head,))
+                if title is not None or description is not None:
+                    db.execute("""CREATE TABLE IF NOT EXISTS source_labels
+                        (path TEXT PRIMARY KEY, title TEXT, description TEXT)""")
+                    db.execute("""INSERT INTO source_labels VALUES (?,?,?) ON CONFLICT(path) DO UPDATE SET
+                        title=coalesce(excluded.title,title),description=coalesce(excluded.description,description)""",
+                               (receipt["source_path"], title, description))
                 return receipt
+
+    def source_labels(self):
+        with self.connection() as db:
+            if not db.execute("SELECT 1 FROM sqlite_master WHERE name='source_labels'").fetchone():
+                return {}
+            return {path: (title, description) for path, title, description in
+                    db.execute("SELECT path,title,description FROM source_labels")}
 
     def _session_tree(self, memory, files):
         with tempfile.TemporaryDirectory(prefix=".reading-", dir=self.root) as directory:
@@ -488,6 +501,11 @@ def route_request(store, current, request, *, peers=None, engine=None):
     objects = object_engine()(memory, target, qualified)
     session = request.get("session")
     if op == "create":
+        if request.get("kind") == "source" and "text" in request and "attachment" not in request:
+            receipt = memory.ingest(request["text"].encode("utf-8"), title=request.get("title"),
+                                    description=request.get("description"))
+            ref = qualified(target, receipt["source_path"])
+            return {**receipt, "kind": "source", "project": target, "ref": ref, "source_ref": ref}
         return objects.create(request)
     if op == "context":
         return objects.context(session)
@@ -511,17 +529,27 @@ def route_request(store, current, request, *, peers=None, engine=None):
             raise ValueError("Edit a wiki_create object or the editable INDEX")
     if op == "search":
         hits = objects.search(request)
+        labels = memory.source_labels()
         if request.get("kind") or request.get("media_type") or "query" not in request:
             if request.get("kind") in (None, "source") and not request.get("media_type"):
                 query = request.get("query", "").casefold()
                 for path in memory.list_files(session):
                     if path.startswith(_archive.RECORDS + "/"):
                         text = memory.read(path, session)
-                        line = next((line for line in [path, *text.splitlines()] if query in line.casefold()), None)
+                        title, description = labels.get(path, (None, None))
+                        line = next((line for line in [title or path, description or "", path, *text.splitlines()] if query in line.casefold()), None)
                         if line is not None:
                             hits.append({"ref": qualified(target, path), "project": target, "kind": "source",
-                                         "title": path.rsplit("/", 1)[-1], "snippet": line})
+                                         "title": title or path.rsplit("/", 1)[-1], "description":description or "", "snippet": line})
             return hits
+        if labels:
+            visible = set(memory.list_files(session))
+            query = request["query"].casefold()
+            for path, (title, description) in labels.items():
+                match = next((v for v in (title, description) if v and query in v.casefold()), None)
+                if match and path in visible:
+                    hits.append({"ref":qualified(target,path), "project":target, "kind":"source",
+                                 "title":title or path, "description":description or "", "snippet":match})
     if op == "read" and fragment and re.fullmatch(r"L[1-9][0-9]*(?:-L?[1-9][0-9]*)?", fragment):
         lines = memory.read(request["ref"], session).splitlines()
         bounds = [int(n) for n in re.findall(r"[0-9]+", fragment)]
