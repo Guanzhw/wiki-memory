@@ -2,7 +2,7 @@
 
 在要使用记忆的项目里安装一次。安装器把本地 MCP 服务和 `SessionStart`、`UserPromptSubmit`、`PostToolUse` 钩子添加到该项目的 `.codex/config.toml`。Codex 在新会话、恢复和上下文压缩后自动注入项目索引，agent 可通过六个 MCP 工具查阅和写入。记忆内容和索引由 R07 引擎生成。
 
-页面编辑、INDEX、媒体和各宿主能够返回的内容见[统一工具示例](../../README.md#维护页面和媒体)。升级 Codex 钩子时需重新运行其安装器。
+页面编辑、INDEX、媒体和各宿主能够返回的内容见[统一工具示例](../../docs/usage.md#维护页面和媒体)。升级 Codex 钩子时需重新运行其安装器。
 
 ## 安装
 
