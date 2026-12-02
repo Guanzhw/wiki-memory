@@ -88,7 +88,7 @@ def reply_server():
                 return
             request = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
             prompts.append([part['text'] for msg in request['input'] if msg.get('role') == 'developer'
-                            for part in msg['content'] if part.get('text', '').startswith('Project memory (wiki-memory)')])
+                            for part in msg['content'] if part.get('text', '').startswith('Project notes (wiki-notes)')])
             msg = {'id': 'msg_local', 'type': 'message', 'role': 'assistant', 'status': 'completed',
                    'content': [{'type': 'output_text', 'text': 'Local fixture response.'}]}
             if self.server.trace_turn:

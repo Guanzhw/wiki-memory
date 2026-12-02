@@ -121,7 +121,7 @@ class Connection:
             result = {
                 "protocolVersion": offered if offered in PROTOCOLS else PROTOCOLS[0],
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "wiki-memory", "version": "r07"},
+                "serverInfo": {"name": "wiki-notes", "version": "r07"},
             }
         elif method == "ping":
             result = {}

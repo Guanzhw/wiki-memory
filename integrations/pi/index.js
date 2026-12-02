@@ -62,7 +62,7 @@ export default function wikiMemory(pi) {
   for (const [op, description, field, fieldDescription] of tools) {
     pi.registerTool({
       name: "wiki_" + op,
-      label: "Wiki memory · " + op,
+      label: "wiki-notes · " + op,
       description,
       parameters: {
         type: "object", additionalProperties: false,

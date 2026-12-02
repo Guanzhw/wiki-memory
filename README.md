@@ -1,10 +1,12 @@
-# wiki-memory
+# wiki-notes
 
-让在同一项目工作的 OpenCode、Codex CLI 和 Pi 共享本地长期记忆。一个 agent 可以保存带出处的观察，另一个 agent 在新会话收到项目索引，并可沿链接阅读完整原件。三个宿主使用同一个 R07 引擎。记忆写入由 agent 显式调用。
+wiki-notes 是供 agent 跨会话、跨宿主共同维护的项目笔记库。OpenCode、Codex CLI 和 Pi 可以打开同一页笔记、核对资料，并在项目事实变化时直接更新原页。
 
-wiki-memory 不提供审计或操作日志。过时的知识可以直接修订或删除，无需为留痕保留旧规则。
+wiki-notes 不提供审计或操作日志。过时的知识可以直接修订或删除，无需为留痕保留旧规则。
 
 agent 只保存能帮助后续任务的知识、决定和依据。不要按会话或日期追加操作流水和工作总结；已有结论变了就直接改原条目，使它描述当前事实，无需另写一条“从什么改成什么”。失效条目可以删除，没有值得复用的信息就不写。
+
+原名 `wiki-memory`。已有安装可在原目录更新，原有笔记、项目绑定和 `wiki_*` 工具继续使用。兼容配置仍使用 `WIKI_MEMORY_*` 和 `.wiki-memory.json`。
 
 ## 安装
 
@@ -13,7 +15,7 @@ agent 只保存能帮助后续任务的知识、决定和依据。不要按会�
 **Windows PowerShell**
 
 ```powershell
-$Wiki = Join-Path $HOME "wiki-memory"
+$Wiki = Join-Path $HOME "wiki-notes"
 git clone https://github.com/Guanzhw/wiki-memory.git "$Wiki"
 
 # OpenCode
@@ -27,7 +29,7 @@ pi install --local "$Wiki/integrations/pi"
 **macOS / Linux**
 
 ```sh
-WIKI="$HOME/wiki-memory"
+WIKI="$HOME/wiki-notes"
 git clone https://github.com/Guanzhw/wiki-memory.git "$WIKI"
 
 # OpenCode
@@ -38,7 +40,7 @@ python3 "$WIKI/integrations/codex/install.py" --project .
 pi install --local "$WIKI/integrations/pi"
 ```
 
-安装后，在目标目录重新打开宿主，并按宿主提示信任你要启用扩展的项目。Codex 首次还需打开 `/hooks`，核对并信任新增的 wiki-memory 钩子，再开启新会话让它注入索引。已经克隆过仓库时，可以在原位置更新到包含 `integrations/` 的 `main`。历史评测标签 `release/wiki-memory-r07` 固定在适配器发布之前。安装指向克隆的源码目录，移动该目录后需更新宿主配置。
+安装后，在目标目录重新打开宿主，并按宿主提示信任你要启用扩展的项目。Codex 首次还需打开 `/hooks`，核对并信任新增的 wiki-notes 钩子，再开启新会话让它注入索引。已经克隆过仓库时，可以在原位置更新到包含 `integrations/` 的 `main`。历史评测标签 `release/wiki-memory-r07` 固定在适配器发布之前。安装指向克隆的源码目录，移动该目录后需更新宿主配置。
 
 ## 验证跨会话记忆
 
@@ -91,7 +93,7 @@ pi install --local "$WIKI/integrations/pi"
 {"shared_projects":{"payments":"支付协议、退款语义和跨服务约定","observability":"跨服务追踪字段"}}
 ```
 
-三个宿主在会话开始和压缩后的索引里注入项目名和用途。当前项目的来源仍留在原库；共享项目的正文按需读取。多个仓库需使用同一个本地 wiki-memory 存储。导航可以列多个项目，也可手动指定其他已知项目。
+三个宿主在会话开始和压缩后的索引里注入项目名和用途。当前项目的来源仍留在原库；共享项目的正文按需读取。多个仓库需使用同一个本地 wiki-notes 存储。导航可以列多个项目，也可手动指定其他已知项目。
 
 - `wiki_create(text="本地复现先启动 mock 网关")` 写入当前项目。
 - `wiki_create(project="payments", text="退款重试复用同一个幂等键")` 写入共享库，回执的 `ref` 可直接保存或转发。

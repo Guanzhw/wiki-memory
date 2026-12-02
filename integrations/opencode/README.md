@@ -1,4 +1,4 @@
-# OpenCode 接入 wiki-memory
+# OpenCode 接入 wiki-notes
 
 从本仓库根目录运行安装器，`--project` 指向要让 OpenCode 使用记忆的项目。保留这一份 checkout 和安装时的 Python 解释器。安装器在目标项目生成一个 `.opencode/plugins/wiki-memory.js` 加载文件。已有的 `opencode.json` 配置可以继续使用。
 

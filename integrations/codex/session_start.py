@@ -33,7 +33,7 @@ def main():
     if name == "SessionStart":
         view = op("prepare", prompt="")
         state = view["editable_index"]
-        context = f"Project memory (wiki-memory). Snapshot for wiki_search, wiki_read, and wiki_list: {session}\n\n{view['index']}"
+        context = f"Project notes (wiki-notes). Snapshot for wiki_search, wiki_read, and wiki_list: {session}\n\n{view['index']}"
     else:
         state = op("context")
         context = f"Editable INDEX: {state['ref']}\n{state['text']}" if state["index_changed"] else ""

@@ -61,7 +61,7 @@ class CrossHostHandoff(unittest.TestCase):
                                clientInfo={"name": "interop-check", "version": "1"}),
             {"jsonrpc": "2.0", "method": "notifications/initialized"},
             request(2, "tools/call", name=tool, arguments=fields))
-        self.assertEqual(reply[0]["result"]["serverInfo"]["name"], "wiki-memory")
+        self.assertEqual(reply[0]["result"]["serverInfo"]["name"], "wiki-notes")
         self.assertFalse(reply[1]["result"]["isError"], reply[1])
         return reply[1]["result"]["content"][0]["text"]
 

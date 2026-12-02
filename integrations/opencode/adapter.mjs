@@ -98,7 +98,7 @@ export function createPlugin(python, loadV1Tool) {
             wiki.forget(event.data.sessionID);
           }
         } catch (error) {
-          if (!events.signal.aborted) console.warn("wiki-memory session cleanup stream ended", error.name);
+          if (!events.signal.aborted) console.warn("wiki-notes session cleanup stream ended", error.name);
         }
       })();
       return () => events.abort();

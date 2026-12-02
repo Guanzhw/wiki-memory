@@ -1,19 +1,19 @@
 # Pi coding agent
 
-这个包给 Pi 提供 wiki-memory 的六个原生工具，并在模型处理项目任务前加入当前索引。安装和读取依赖本地 Python 和完整的 wiki-memory 仓库。已使用 Pi 1.7.0、Node 24 和 Python 3.12 在 Linux 上验证。
+这个包给 Pi 提供 wiki-notes 的六个原生工具，并在模型处理项目任务前加入当前索引。安装和读取依赖本地 Python 和完整的 wiki-notes 仓库。已使用 Pi 1.7.0、Node 24 和 Python 3.12 在 Linux 上验证。
 
 页面编辑、INDEX、媒体和各宿主能够返回的内容见[统一工具示例](../../README.md#维护页面和媒体)。
 
 ## 安装
 
-在想使用记忆的项目中运行以下命令。把路径换成 wiki-memory 仓库在本机的绝对路径，安装后保留这个目录。Pi 直接从仓库加载扩展。
+在想使用记忆的项目中运行以下命令。把路径换成 wiki-notes 仓库在本机的绝对路径，安装后保留这个目录。Pi 直接从仓库加载扩展。
 
 ```bash
-pi install --local "/absolute/path/to/wiki-memory/integrations/pi"
+pi install --local "/absolute/path/to/wiki-notes/integrations/pi"
 pi list
 ```
 
-重新打开 Pi，或在现有会话运行 `/reload`。Pi 会在受信任的项目里加载项目级配置。希望所有项目都能使用时，运行 `pi install "/absolute/path/to/wiki-memory/integrations/pi"`。个人安装仍按工作项目分别保存记忆。只试用一次也可以运行 `pi -e "/absolute/path/to/wiki-memory/integrations/pi/index.js"`。[Pi 官方包管理说明](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/packages.md) · [扩展说明](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/extensions.md)
+重新打开 Pi，或在现有会话运行 `/reload`。Pi 会在受信任的项目里加载项目级配置。希望所有项目都能使用时，运行 `pi install "/absolute/path/to/wiki-notes/integrations/pi"`。个人安装仍按工作项目分别保存记忆。只试用一次也可以运行 `pi -e "/absolute/path/to/wiki-notes/integrations/pi/index.js"`。[Pi 官方包管理说明](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/packages.md) · [扩展说明](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/extensions.md)
 
 扩展会调用 `python3`，在 Windows 上尝试 `python` 或 `py -3`。需要指定解释器时，设置 `WIKI_MEMORY_PYTHON` 为可执行文件路径。Python 桥接和冻结引擎只使用标准库，扩展使用 Node 内置模块。
 

@@ -86,7 +86,7 @@ class SDKTests(unittest.IsolatedAsyncioTestCase):
                     streams = await stack.enter_async_context(stdio_client(server))
                     client = await stack.enter_async_context(ClientSession(*streams))
                     result = await client.initialize()
-                    self.assertEqual(result.model_dump(by_alias=True)["serverInfo"]["name"], "wiki-memory")
+                    self.assertEqual(result.model_dump(by_alias=True)["serverInfo"]["name"], "wiki-notes")
                     return client
 
                 first = await connect(project)

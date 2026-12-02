@@ -1,4 +1,4 @@
-# Codex CLI 接入 wiki-memory
+# Codex CLI 接入 wiki-notes
 
 在要使用记忆的项目里安装一次。安装器把本地 MCP 服务和 `SessionStart`、`UserPromptSubmit`、`PostToolUse` 钩子添加到该项目的 `.codex/config.toml`。Codex 在新会话、恢复和上下文压缩后自动注入项目索引，agent 可通过六个 MCP 工具查阅和写入。记忆内容和索引由 R07 引擎生成。
 
@@ -10,16 +10,16 @@
 
 ```bash
 # 在准备使用记忆的项目根目录执行。插件源码单独保存一次。
-git clone https://github.com/Guanzhw/wiki-memory.git "$HOME/wiki-memory"
-python3 "$HOME/wiki-memory/integrations/codex/install.py" --project "$PWD"
+git clone https://github.com/Guanzhw/wiki-memory.git "$HOME/wiki-notes"
+python3 "$HOME/wiki-notes/integrations/codex/install.py" --project "$PWD"
 codex
 ```
 
 原生 Windows PowerShell 的对应命令如下，需要已安装 Python 3.11+ 和 Codex。Windows 原生进程和钩子尚未做实机验证。
 
 ```powershell
-git clone -c core.autocrlf=false https://github.com/Guanzhw/wiki-memory.git "$HOME\wiki-memory"
-py -3 "$HOME\wiki-memory\integrations\codex\install.py" --project "$PWD"
+git clone -c core.autocrlf=false https://github.com/Guanzhw/wiki-memory.git "$HOME\wiki-notes"
+py -3 "$HOME\wiki-notes\integrations\codex\install.py" --project "$PWD"
 codex
 ```
 
@@ -40,10 +40,10 @@ codex
 ## 移除与测试
 
 ```bash
-python3 "$HOME/wiki-memory/integrations/codex/install.py" --project "$PWD" --remove
+python3 "$HOME/wiki-notes/integrations/codex/install.py" --project "$PWD" --remove
 ```
 
-此命令只移除安装器写入的配置块，项目记忆可供其他宿主继续使用。在 wiki-memory 仓库下执行以下命令可以离线复核。宿主测试会创建临时 Codex 配置，使用本地回环服务返回固定文本，并检查 Codex 实际发送的开发者上下文。它覆盖跨线程写入和读回、原始证据读取、手动压缩后的索引刷新，以及外部配置的保留。
+此命令只移除安装器写入的配置块，项目记忆可供其他宿主继续使用。在 wiki-notes 仓库下执行以下命令可以离线复核。宿主测试会创建临时 Codex 配置，使用本地回环服务返回固定文本，并检查 Codex 实际发送的开发者上下文。它覆盖跨线程写入和读回、原始证据读取、手动压缩后的索引刷新，以及外部配置的保留。
 
 ```bash
 python3 -B -m unittest discover -s integrations/codex -p 'test_*.py' -v
