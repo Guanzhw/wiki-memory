@@ -252,6 +252,11 @@ class CodexIntegration(unittest.TestCase):
             for thread in (other, reader):
                 self.assertEqual(context_count(thread, headline), 1)
                 self.assertLessEqual(context_count(thread, headline), 1)
+            page = app.tool(writer, 'wiki_create', text='alpha beta')
+            batch = provider_tool_turn(app, http, reader, 'wiki_edit', {'ref':page['ref'], 'edits':[
+                {'before':'alpha','after':'beta'}, {'before':'beta','after':'alpha'}]})
+            self.assertEqual(json.loads(batch)['revision'], 2)
+            self.assertEqual(json.loads(app.tool(writer,'wiki_read',ref=page['ref']))['text'], 'beta alpha')
             hit = app.tool(reader, 'wiki_search', query='AMBER-419', session=session)
             self.assertTrue(hit)
             self.assertIn(old, app.tool(reader, 'wiki_read', ref=receipt['source_path'], session=session))

@@ -3,7 +3,7 @@ import { requestMemory } from "../node_bridge.mjs";
 
 const tools = [
   ["create", "Create an editable page (default), archive verbatim text with kind=source, or save an attachment from attachment_path or attachment_number (1-based in latest user message). Optional title, description and project."],
-  ["edit", "Edit one unique passage or a title or description at a stable ref."],
+  ["edit", "Edit one field atomically: supply before/after or edits (an array of before/after pairs). Each passage must match uniquely without overlap in the original field."],
   ["list", "List the logical wiki pages in the current snapshot."],
   ["delete", "Delete a page, attachment or archived source by ref; deleting the editable INDEX clears it.", "ref"],
   ["read", "Read a logical wiki page or original source from the current snapshot.", "ref"],
@@ -111,7 +111,8 @@ export function createPlugin(python, loadV1Tool) {
       const definitions = Object.fromEntries(tools.map(([name, description, field]) => [
         `wiki_${name}`, tool({
           description, args: { ...Object.fromEntries(Object.keys(properties(name)).map(k =>
-            [k, k === "attachment_number" ? tool.schema.number().int().positive().optional() : requiredFields[name]?.includes(k) ? tool.schema.string() : tool.schema.string().optional()])), project: tool.schema.string().optional(), ...Object.fromEntries(
+            [k, k === "edits" ? tool.schema.array(tool.schema.object({before:tool.schema.string(), after:tool.schema.string()})).optional()
+                : k === "attachment_number" ? tool.schema.number().int().positive().optional() : requiredFields[name]?.includes(k) ? tool.schema.string() : tool.schema.string().optional()])), project: tool.schema.string().optional(), ...Object.fromEntries(
             Object.keys(snapshotFields(name)).map(k => [k, tool.schema.string().optional()])),
             ...(field ? { [field]: requiredFields[name]?.length === 0 ? tool.schema.string().optional() : tool.schema.string() } : {}) },
           execute: (input, ctx) => wiki.execute(ctx.directory, ctx.sessionID, name, field, input, ctx.abort),

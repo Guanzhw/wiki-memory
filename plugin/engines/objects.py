@@ -138,10 +138,41 @@ class Objects:
             if field == "text" and row["media_type"]:
                 raise ValueError("Use description or title for media")
             current = self.body(row).decode() if field == "text" else row[field]
-            before, after = req["before"], req["after"]
-            if (not before and current) or (before and (current.find(before) == -1 or current.find(before) != current.rfind(before))):
-                return {**self.info(row), "conflict": True, "field": field, "current": current}
-            updated = current.replace(before, after, 1)
+            if "edits" in req:
+                if "before" in req or "after" in req:
+                    raise ValueError("Supply edits or one before/after pair")
+                edits = req["edits"]
+            else:
+                edits = [{"before": req.get("before"), "after": req.get("after")}]
+            if not isinstance(edits, list) or not edits:
+                raise ValueError("Expected a nonempty edits array")
+
+            def conflict(index, reason):
+                return {**self.info(row), "conflict": True, "field": field, "current": current,
+                        "edit_index": index, "reason": reason}
+
+            spans = []
+            for index, edit in enumerate(edits):
+                if (not isinstance(edit, dict) or set(edit) != {"before", "after"}
+                        or not all(isinstance(v, str) for v in edit.values())):
+                    raise ValueError(f"Expected before and after strings at edit {index}")
+                before = edit["before"]
+                start = current.find(before)
+                if start < 0:
+                    return conflict(index, "missing")
+                if current.rfind(before) != start:
+                    return conflict(index, "ambiguous")
+                spans.append((start, start + len(before), index, edit["after"]))
+
+            pieces = []
+            cursor = 0
+            for start, end, index, after in sorted(spans):
+                if start < cursor or (not current and len(spans) > 1):
+                    return conflict(index, "overlap")
+                pieces.extend((current[cursor:start], after))
+                cursor = end
+            pieces.append(current[cursor:])
+            updated = "".join(pieces)
             if updated != current:
                 if field == "text":
                     old_file = row["file"]

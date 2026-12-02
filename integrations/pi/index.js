@@ -53,7 +53,7 @@ export default function wikiMemory(pi) {
 
   const tools = [
     ["create", "Create an editable page (default), archive verbatim text with kind=source, or save an attachment from attachment_path or attachment_number (1-based in latest user message). Optional title, description and project."],
-    ["edit", "Edit one unique passage or a title or description at a stable ref."],
+    ["edit", "Edit one field atomically: supply before/after or edits (an array of before/after pairs). Each passage must match uniquely without overlap in the original field."],
     ["search", "Find literal text in the project memory for this task.", "query", "Literal search text."],
     ["delete", "Delete a page, attachment or archived source by ref; deleting the editable INDEX clears it.", "ref", "Original source reference."],
     ["read", "Read an original or a page by the logical link shown in the project index.", "ref", "Logical link or relative page name."],

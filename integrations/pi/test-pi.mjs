@@ -72,6 +72,10 @@ try {
 
   const question = "Which markers are recorded?";
   const author = await open(projects[0], question);
+  const page = JSON.parse(await author.tool("wiki_create", {text:"alpha beta"}));
+  await author.tool("wiki_edit", {ref:page.ref, edits:[
+    {before:"alpha", after:"beta"}, {before:"beta", after:"alpha"}]});
+  assert.equal(JSON.parse(await author.tool("wiki_read", {ref:page.ref})).text, "beta alpha");
   const source = "The original 标记 is marble-8317.";
   const receipt = JSON.parse(await author.tool("wiki_create", { kind: "source", text: source }));
   const reader = await open(projects[0], question);

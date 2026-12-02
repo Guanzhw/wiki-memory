@@ -29,9 +29,9 @@ TOOLS = {t["name"]: t for t in (
         "text":"Page body", "title":"Display title", "description":"Description", "kind":"page or source",
         "attachment_path":"Attachment file path on the MCP host, relative to project directory or absolute",
         "attachment":"Inline attachment"}),
-    tool("edit", "Replace one unique passage of text, title or description at a stable ref.",
+    tool("edit", "Edit one field atomically: supply before/after or edits (an array of before/after pairs). Each passage must match uniquely without overlap in the original field.",
          {"ref":"Object or editable INDEX ref","before":"Old passage","after":"Replacement","field":"text, title or description"},
-         ["ref","before","after"]),
+         ["ref"]),
     tool("delete", "Delete a page, attachment or archived source by ref; deleting the editable INDEX clears it.",
          {"ref": "Original source path or wiki link."}, ["ref"]),
     tool("list", "List logical wiki pages and original source references.", {"session": SESSION}),
@@ -42,6 +42,9 @@ TOOLS = {t["name"]: t for t in (
 )}
 
 
+TOOLS["wiki_edit"]["inputSchema"]["properties"]["edits"] = {
+    "type": "array", "minItems": 1, "items": {"type": "object", "required": ["before", "after"],
+    "properties": {"before": {"type": "string"}, "after": {"type": "string"}}, "additionalProperties": False}}
 TOOLS["wiki_create"]["inputSchema"]["properties"]["attachment"] = {
     "type": "object", "properties": {k: {"type": "string"} for k in ("base64","filename","media_type")},
     "required": ["base64", "filename"]}
@@ -70,6 +73,8 @@ def call_tool(project_dir, name, arguments, *, image_only=False):
     for key, value in arguments.items():
         if key not in schema["properties"]:
             return tool_result(f"Unknown argument: {key}", error=True)
+        if key == "edits" and isinstance(value, list):
+            continue
         if not isinstance(value, str) and not (key in ("part", "attachment") and isinstance(value, dict)):
             return tool_result(f"Expected a string for {key}", error=True)
 

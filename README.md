@@ -70,6 +70,19 @@ pi install --local "$WIKI/integrations/pi"
 
 通用 MCP 可传图片、音频及二进制资源。当前 Codex CLI 安装器与 Pi 返回原图，其他媒体返回说明。已有 Codex 安装需重新运行安装器更新配置。OpenCode 2 交付文件块，非图片回执标明已交宿主；实测 OpenAI-compatible 路径对 WAV 与 MP4 只送达文本。OpenCode 1 返回说明。模型能否理解某种媒体取决于宿主及所选模型。可编辑对象按引用读取当前版本，删除后现有会话也无法通过工具再读取该对象。
 
+### 一次修改同一页的多处文字
+
+`wiki_edit` 的 `edits` 参数可以把相关修改一次提交。下面的调用同时更新正文和示例：
+
+```json
+{"ref":"wiki://payments/objects/example","edits":[
+  {"before":"服务端口：8317","after":"服务端口：8420"},
+  {"before":"localhost:8317/health","after":"localhost:8420/health"}
+]}
+```
+
+每个旧片段都在当前同一字段的原文中匹配。片段唯一且互不重叠时一起更新，内容改变才增加一次版本。冲突时返回当前内容、原因和从 0 开始的 `edit_index`，整批不写入。单处替换仍可直接传 `before` 和 `after`。
+
 ### 子项目与共享记忆
 
 在需要参与协作的仓库根目录放置 `.wiki-memory.json`。例如在 api 和 web 仓库各放一份：

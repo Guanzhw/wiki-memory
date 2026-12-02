@@ -1,5 +1,6 @@
 import base64
 from concurrent.futures import ThreadPoolExecutor
+from itertools import permutations
 import json
 import os
 from pathlib import Path
@@ -34,6 +35,36 @@ class ObjectTests(unittest.TestCase):
         data = json.loads(reply.stdout)
         self.assertTrue(data["ok"], data)
         return data["result"]
+
+    def test_atomic_edits_apply_to_original_in_every_order(self):
+        pairs = [{"before":"甲", "after":"乙"}, {"before":"乙", "after":""}, {"before":"丙", "after":"甲甲"}]
+        for order in permutations(pairs):
+            ref = self.op("create", text="甲乙丙")["ref"]
+            reply = call_tool(self.root, "wiki_edit", {"ref":ref, "edits":list(order)})
+            self.assertFalse(reply["isError"])
+            self.assertEqual(json.loads(reply["content"][0]["text"])["revision"], 2)
+            self.assertEqual(self.op("read", ref=ref)["text"], "乙甲甲")
+
+        for reason, target in [("missing","丁"), ("ambiguous","甲"), ("overlap","丙乙")]:
+            ref = self.op("create", text="甲甲丙乙")["ref"]
+            changes = [{"before":"丙", "after":"X"}, {"before":target, "after":"Y"}]
+            for order in permutations(changes):
+                result = self.op("edit", ref=ref, edits=list(order))
+                self.assertEqual(result["reason"], reason)
+                self.assertEqual(result["revision"], 1)
+                self.assertEqual(self.op("read", ref=ref)["text"], "甲甲丙乙")
+
+    def test_concurrent_batches_are_never_partially_applied(self):
+        ref = self.op("create", text="L|M|R")["ref"]
+        def edit(side):
+            return self.worker(dict(op="edit", ref=ref, edits=[
+                {"before":"M", "after":side.lower()}, {"before":side, "after":"!"}]))
+        with ThreadPoolExecutor() as pool:
+            replies = list(pool.map(edit, ["L","R"]))
+        self.assertEqual(sum(bool(r.get("conflict")) for r in replies), 1)
+        current = self.op("read", ref=ref)
+        self.assertIn(current["text"], ("!|l|R","L|r|!"))
+        self.assertEqual(current["revision"], 2)
 
     def test_pages_index_concurrent_edits_and_notifications(self):
         page = self.op("create", title="协议", text="alpha\nbeta 搜索缓存失效")

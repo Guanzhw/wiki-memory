@@ -6,10 +6,12 @@ export const extraFields = {
   search: ["kind", "media_type"],
   read: ["part"],
 };
-export const requiredFields = { create: [], edit: ["ref", "before", "after"], search: [] };
+export const requiredFields = { create: [], edit: ["ref"], search: [] };
 export function properties(op) {
   const fields = Object.fromEntries((extraFields[op] ?? []).map(name => [name, { type: "string" }]));
   if (op === "create") fields.attachment_number = {type:"integer", minimum:1, description:"1-based attachment in the latest user message"};
+  if (op === "edit") fields.edits = {type:"array", minItems:1, items:{type:"object",
+    properties:{before:{type:"string"}, after:{type:"string"}}, required:["before","after"], additionalProperties:false}};
   return fields;
 }
 export function fromMessage(args, parts) {

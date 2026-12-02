@@ -34,7 +34,7 @@ async function host(version, directory) {
     execute = async (name, args) => (await tools[name].execute(args, { sessionID: id })).content;
     compact = () => hooks.compaction({ sessionID: id });
   } else {
-    const tool = Object.assign(spec => spec, { schema: { number: () => ({int: () => ({positive: () => ({optional: () => ({})})})}), string: () => ({ optional: () => ({}) }) } });
+    const tool = Object.assign(spec => spec, { schema: { object: () => ({}), array: () => ({optional: () => ({})}), number: () => ({int: () => ({positive: () => ({optional: () => ({})})})}), string: () => ({ optional: () => ({}) }) } });
     const hooks = await createPlugin(python, async () => tool).server({ directory });
     const message = { info: { sessionID: id, id: "m", role: "user" }, parts: [{ type: "text", text: "Which marker?" }] };
     index = async () => {
@@ -75,6 +75,10 @@ test("OpenCode installers and per-turn snapshots", async t => {
     const git = spawnSync("git", ["init", "--quiet", directory], { encoding: "utf8" });
     assert.equal(git.status, 0, git.stderr);
     const api = await host(version, directory);
+    const page = JSON.parse(await api.execute("wiki_create", {text:"port=1; url=:1"}));
+    await api.execute("wiki_edit", {ref:page.ref, edits:[
+      {before:"port=1", after:"port=2"}, {before:"url=:1", after:"url=:2"}]});
+    assert.equal(JSON.parse(await api.execute("wiki_read", {ref:page.ref})).text, "port=2; url=:2");
     const note = "The synthetic marker is ORCHID-42.";
     assert.ok(!(await api.index()).includes(note));
     const stored = JSON.parse(await api.execute("wiki_create", { kind: "source", text: note }));
