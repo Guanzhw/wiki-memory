@@ -294,11 +294,7 @@ class WikiNotes:
         view, anchors = _evidence.render(memory,prompt,work)
         return memory.name, view, anchors, {}
 
-    def prepare(self, session, prompt, public_inputs=None, navigation=""):
-        """Pin a project snapshot and return the exact index and anchors for a fresh task."""
-        if not isinstance(session, str) or not session or not isinstance(prompt, str):
-            raise ValueError("A session key and task prompt are required")
-        memory, _ = self._snapshot()
+    def _render(self, memory, prompt, public_inputs=None):
         with tempfile.TemporaryDirectory(prefix="wiki-public-") as tmp:
             work = Path(tmp)
             for name, value in (public_inputs or {}).items():
@@ -312,11 +308,40 @@ class WikiNotes:
         # The frozen host first wrote the rendered bytes, then read them with universal
         # newlines for both prompt injection and file tools. R02 can inline raw CRLF.
         visible = view.replace("\r\n", "\n").replace("\r", "\n")
+        return generation, visible, anchors, extra
+
+    def prepare(self, session, prompt, public_inputs=None, navigation=""):
+        """Pin a project snapshot and return the exact index and anchors for a fresh task."""
+        if not isinstance(session, str) or not session or not isinstance(prompt, str):
+            raise ValueError("A session key and task prompt are required")
+        memory, _ = self._snapshot()
+        generation, visible, anchors, extra = self._render(memory, prompt, public_inputs)
         visible += navigation
         with self.connection() as db:
             db.execute("INSERT INTO views VALUES(?,?,?) ON CONFLICT(session) DO UPDATE SET "
                        "generation=excluded.generation,view=excluded.view", (session,generation,visible))
         return {"index":visible, "anchors":anchors, **extra}
+
+    def shared_index(self, prompt):
+        memory, _ = self._snapshot()
+        # Some engines generate prompt-specific pages as well as the INDEX. Reuse
+        # the whole tree for identical inputs, even when a page is not in the INDEX.
+        derived_key = f"shared-{memory.name}-task-{sha(prompt.encode())}"
+        with self.connection() as db:
+            cached = db.execute("SELECT view FROM views WHERE session=?", (derived_key,)).fetchone()
+            if cached:
+                return derived_key, cached[0]
+        generation, visible, _, _ = self._render(memory, prompt)
+        derived = generation != memory.name
+        # Plain views can also be identical across different tasks. Bind their
+        # links to the actual rendered text and immutable source generation.
+        snapshot = derived_key if derived else f"shared-{generation}-index-{sha(visible.encode())}"
+        with self.connection() as db:
+            inserted = db.execute("INSERT OR IGNORE INTO views VALUES(?,?,?)", (snapshot, generation, visible))
+        if derived and not inserted.rowcount:
+            # A concurrent preparer published its equivalent tree first.
+            shutil.rmtree(self.generations / generation)
+        return snapshot, visible
 
     def _visible_body(self, memory, path, view):
         rel = path.relative_to(memory).as_posix()
@@ -460,19 +485,19 @@ def shared_navigation(store, target, peers, prompt, engine):
         if isinstance(entry, str) or entry.get("mode") != "index":
             continue
         # Prepare only this project's own view. The receiver never traverses the peer graph.
-        snapshot = "shared-" + uuid4().hex
         peer = open_project_memory(store, name, engine)
-        view = peer.prepare(snapshot, prompt)
+        snapshot, view = peer.shared_index(prompt)
         curated = object_engine()(peer, name, qualified).context(snapshot)
 
         def link(match):
             path, suffix = match.groups()
-            if path.startswith("wiki://"):
+            if path.startswith(("wiki://", "wiki-notes://")):
                 return match[0]
             return f"[[{qualified(name, path)}?view={snapshot}{suffix}]]"
 
-        body = re.sub(r"\[\[([^#|\]\n]+)([^\]\n]*)\]\]", link, view["index"])
-        sections.extend([f"### Shared INDEX — {name}", body, editorial(curated)])
+        body = view + "\n" + editorial(curated)
+        body = re.sub(r"\[\[([^#|\]\n]+)([^\]\n]*)\]\]", link, body)
+        sections.extend([f"### Shared INDEX — {name}", body])
     return "\n".join(sections) + "\n"
 
 
@@ -576,7 +601,7 @@ def route_request(store, current, request, *, peers=None, engine=None):
         return {**result, "source_ref": qualified(target, result["source_path"])}
     if op == "list":
         legacy = [qualified(target, path) for path in result] if selected else result
-        return legacy + [item["ref"] for item in objects.search({}) if item["kind"] != "index"]
+        return legacy + objects.list_refs()
     if op == "search":
         legacy = [[qualified(target, path), line, body] for path, line, body in result] if selected else result
         return legacy + hits

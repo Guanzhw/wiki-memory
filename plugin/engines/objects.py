@@ -194,6 +194,13 @@ class Objects:
             (self.files / row["file"]).unlink(missing_ok=True)
         return {"ref": self.ref(key), "deleted": True}
 
+    def list_refs(self):
+        with self.memory.connection() as db:
+            if not db.execute("SELECT 1 FROM sqlite_master WHERE name='objects'").fetchone():
+                return []
+            rows = db.execute("SELECT id FROM objects WHERE id != ? ORDER BY rowid", (INDEX,))
+            return [self.ref(key) for key, in rows]
+
     def search(self, req):
         query = req.get("query", "").casefold()
         with self.transaction() as db:
