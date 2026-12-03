@@ -20,7 +20,8 @@ def pack(destination):
         for path in stage.rglob("*"):
             if path.is_file():
                 path.chmod(0o755 if path.parent == stage / "bin" else 0o644)
-        output = subprocess.check_output(["npm", "pack", "--offline", "--json", "--pack-destination",
+        output = subprocess.check_output(["npm", "pack", "--offline", "--cache", str(stage/".npm-cache"),
+                                          "--json", "--pack-destination",
                                           str(destination.resolve())], cwd=stage)
     result, = json.loads(output)
     return destination / result["filename"]
