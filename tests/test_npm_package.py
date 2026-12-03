@@ -1,0 +1,62 @@
+"""Exercise the distributable from a directory outside the source checkout."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tarfile
+import tempfile
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@unittest.skipUnless(shutil.which("npm"), "requires npm")
+class NpmPackageTest(unittest.TestCase):
+    def test_packed_install_and_tools(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            env = dict(os.environ, npm_config_cache=str(work / "cache"), npm_config_offline="true",
+                       WIKI_NOTES_STORE=str(work / "notes"), WIKI_NOTES_PROJECT="smoke")
+            def run(*args, cwd=work, data=None):
+                return subprocess.run(args, cwd=cwd, env=env, input=data, text=True, capture_output=True,
+                                      check=True).stdout
+            if os.environ.get("WIKI_NOTES_TARBALL"):
+                tarball = Path(os.environ["WIKI_NOTES_TARBALL"]).resolve(strict=True)
+            else:
+                tarball = Path(run(sys.executable, str(ROOT/"scripts/pack.py"), tmp).strip())
+            with tarfile.open(tarball) as archive:
+                for member in archive.getmembers():
+                    self.assertFalse(member.name.startswith(("package/validation/", "package/research/", "package/results/")))
+                    if member.isfile():
+                        self.assertEqual(member.mode & 0o005, 0o005 if member.name=="package/bin/wiki-notes.mjs" else 0o004)
+            prefix = work / "prefix"
+            run("npm", "install", "--global", "--prefix", str(prefix), "--no-audit", "--no-fund",
+                str(tarball))
+            modules = Path(run("npm", "root", "--global", "--prefix", str(prefix)).strip())
+            package = modules / "wiki-notes"
+            cli = str(prefix / ("wiki-notes.cmd" if os.name == "nt" else "bin/wiki-notes"))
+            project = work / "target"
+            project.mkdir()
+            for host in ("codex", "opencode"):
+                run(cli, "install", host, "--project", str(project))
+            self.assertTrue((project / ".codex/config.toml").exists())
+            self.assertTrue((project / ".opencode/plugins/wiki-notes.js").exists())
+            run(cli, "gardener", "--help")
+            entry, = json.loads((package / "package.json").read_text())["pi"]["extensions"]
+            run("node", "--input-type=module", "-e",
+                "const p=await import(process.argv[1]); if(typeof p.default!=='function')process.exit(1)",
+                (package / entry).resolve().as_uri())
+            op = [sys.executable, "-IB", str(package / "integrations/bridge.py"), "--project-dir", str(project)]
+            def request(**fields):
+                result = json.loads(run(*op, data=json.dumps(fields)+"\n"))
+                self.assertTrue(result["ok"], result)
+                return result["result"]
+            page = request(op="create", title="Tarball", text="port 7314")
+            self.assertEqual(request(op="read", ref=page["ref"])["text"], "port 7314")
+            self.assertIn("wiki_edit", request(op="read", ref="wiki-notes://guides/gardener"))
+
+
+if __name__ == "__main__":
+    unittest.main()

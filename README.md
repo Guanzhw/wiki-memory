@@ -6,6 +6,18 @@ agent 决定哪些知识值得保存。适合留下的是下一次工作会用�
 
 ## 安装
 
+需要 Python 3.11+。从 npm tarball 安装时，在本机保留一份稳定的全局安装，然后从目标项目运行对应命令：
+
+```sh
+npm install --global ./wiki-notes-0.1.0.tgz
+wiki-notes install codex      # Codex CLI
+wiki-notes install opencode   # OpenCode
+```
+
+Pi 可以通过 `pi install --local` 加载解包后的包目录。包发布到公共 registry 后，以上安装来源可改为 `npm install --global wiki-notes`，Pi 可以直接运行 `pi install --local npm:wiki-notes`。已安装命令行的用户可用 `wiki-notes gardener --help` 查看整理调度参数。
+
+### 从 Git 安装
+
 准备 Git、Python 3.11+ 和一个支持的宿主。**在你实际工作的项目目录运行**。先把插件源码克隆到一个长期保留的位置：
 
 ```sh
@@ -41,5 +53,5 @@ git clone https://github.com/Guanzhw/wiki-notes.git "$HOME/wiki-notes"
 
 - **安装、升级与排障** · [Codex CLI](integrations/codex/README.md) · [OpenCode](integrations/opencode/README.md) · [Pi](integrations/pi/README.md)
 - **接口与配置** · [六个 agent 工具、批量编辑和共享项目](docs/usage.md) · [Python 与 JSONL 接口](plugin/README.md)
-- **评测依据** · [七轮实验结果及适用范围](RESULTS.md)
+- **评测依据** · [七轮实验结果及适用范围](https://github.com/Guanzhw/wiki-notes/blob/main/RESULTS.md)
 - **问题反馈** · [GitHub Issues](https://github.com/Guanzhw/wiki-notes/issues)

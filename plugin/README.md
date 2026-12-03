@@ -2,7 +2,7 @@
 
 宿主绑定本地存储目录和项目键。把一份已经结束的观察以 UTF-8 原始字节交给 `ingest`，在下一个任务开始前用 `prepare` 取得该任务的项目索引，再把返回的 `index` 注入会话。模型可以按需搜索和打开完整来源。一个常驻进程或多个独立进程均可使用同一项目。运行仅需 Python 标准库与下文所列的引擎文件。
 
-**新项目默认使用 R07。** 在冻结的 GPT-6 Luna 确认集上，R07 通过 12/12 个主评分项、12/13 个全部评分项，共用 428,813 个 token，是原始 Wiki 对照（1,485,913）的 28.86%。上一版入围引擎在相同题目上也是 12/12 和 12/13，用了 603,795 个 token。本轮依据是同模型、同一确认集上的正确性和用量。[三组判定](../results/r07/decision.json) · [逐题明细](../results/r07/per-action.csv) · [用量核验](../results/r07/token-evidence.csv) · [反馈核验](../results/r07/feedback-proof.json)
+**新项目默认使用 R07。** 在冻结的 GPT-6 Luna 确认集上，R07 通过 12/12 个主评分项、12/13 个全部评分项，共用 428,813 个 token，是原始 Wiki 对照（1,485,913）的 28.86%。上一版入围引擎在相同题目上也是 12/12 和 12/13，用了 603,795 个 token。本轮依据是同模型、同一确认集上的正确性和用量。[三组判定](https://github.com/Guanzhw/wiki-notes/blob/main/results/r07/decision.json) · [逐题明细](https://github.com/Guanzhw/wiki-notes/blob/main/results/r07/per-action.csv) · [用量核验](https://github.com/Guanzhw/wiki-notes/blob/main/results/r07/token-evidence.csv) · [反馈核验](https://github.com/Guanzhw/wiki-notes/blob/main/results/r07/feedback-proof.json)
 
 升级后，Python 和 CLI 省略引擎时遵循同一条规则：同一存储目录和项目键只有旧 R01 状态时，继续读取原件和已固定的旧会话；已有 R07 状态或项目首次打开时，使用 R07。可以用 `engine="r01"` 或 `--engine r01` 明确打开旧库，也可显式选择 R01 至 R07 中任何一版。对旧项目显式打开 R07 会创建独立 R07 状态，此后省略引擎选择 R07。两个版本的数据各自保留。
 
