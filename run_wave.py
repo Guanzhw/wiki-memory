@@ -5,6 +5,7 @@ import contextlib
 import functools
 import hashlib
 import io
+import os
 import json
 from pathlib import Path
 import sqlite3
@@ -12,12 +13,21 @@ import sys
 import zipfile
 
 HERE=Path(__file__).resolve().parent
-sys.path.insert(0,str(HERE.parent/"wiki-auto-research"))
+# The receipts bind the study source and executable by identity. Use the restored
+# external runtime when available; otherwise use tracked sources for offline work.
+configured_workspace = os.environ.get("WIKI_EVAL_RUNTIME")
+RUNTIME = Path(configured_workspace).resolve() if configured_workspace else HERE.parent
+if not configured_workspace and not (RUNTIME/"wiki-auto-research/study.py").is_file():
+    RUNTIME = None
+STUDY_DIR = RUNTIME/"wiki-auto-research" if RUNTIME else HERE/"history/001"
+sys.path.insert(0, str(STUDY_DIR))
 import study
 
-HOST=study.FAST
-OLD_EVAL=study.EVAL
-OLD_REFERENCE=HERE.parent/"wiki-auto-research/runs/001-source-wiki/confirmation-baseline"
+HOST = study.FAST if RUNTIME else HERE/"historical-harness"
+OLD_EVAL = study.EVAL if RUNTIME else HERE/"frozen-base/wiki-memory/eval"
+if not RUNTIME:
+    sys.path.insert(0, str(HOST))
+OLD_REFERENCE=STUDY_DIR/"runs/001-source-wiki/confirmation-baseline"
 HOST_FILES=[HOST/n for n in ("codex_adapter.py","codex_tools.py","codex_surface.py","governed_proxy.py","budget.py",
                             "calibrated-holds.json","release/wiki-memory/wiki.py")]
 HOST_FILES += [Path("/opt/codex/bin/codex"),study.PYTHON,Path(study.__file__)]
@@ -43,11 +53,14 @@ def validation(root,split):
     m=unique_read(manifest)
     if m.get("split")!=split or not isinstance(m.get("files"),dict):
         raise ValueError("validation root is not frozen for this split")
-    for rel,want in m["files"].items():
-        name=Path(rel)
-        src=root/name
-        if name.is_absolute() or ".." in name.parts or src.resolve()!=src or study.digest(src)!=want:
-            raise ValueError(f"validation dependency checksum mismatch: {rel}")
+    for directory,entries in ((root,m["files"]), (root.parent,m.get("extra_files",{}))):
+        if not isinstance(entries,dict):
+            raise ValueError("expected a mapping of frozen files to hashes")
+        for rel,want in entries.items():
+            name=Path(rel)
+            src=directory/name
+            if name.is_absolute() or ".." in name.parts or src.resolve()!=src or study.digest(src)!=want:
+                raise ValueError(f"validation dependency checksum mismatch: {rel}")
     for k,rel in FROZEN_RUNNER.items():
         expected=study.digest(OLD_EVAL/rel)
         if m.get(k)!=expected or m["files"].get(rel)!=expected:
@@ -90,8 +103,8 @@ def run_wave(args,offline=None):
     if args.adapter.resolve()!=DEFAULT_ADAPTER and "--evidence-dir" not in args.adapter_arg:
         args.adapter_arg += ["--evidence-dir",str(args.out.resolve()/"stage-evidence")]
     if args.adapter.resolve()!=DEFAULT_ADAPTER and args.adapter.parent.name=="feedback_wiki":
-        args.dependency += [HERE.parent/"wiki-auto-research/candidates/source_wiki/adapter.py",
-                            HERE.parent/"wiki-auto-research/candidates/source_wiki/source_wiki.py"]
+        args.dependency += [STUDY_DIR/"candidates/source_wiki/adapter.py",
+                            STUDY_DIR/"candidates/source_wiki/source_wiki.py"]
     args.dependency += [Path(__file__).resolve(),root.parent/"freeze.json"]
     original_plan=study.plan
     def guarded_plan(parsed,out):
@@ -272,7 +285,15 @@ def borrowed_inputs(old_project,new_project,manifest,selected):
                 raise ValueError("continuous source history differs: "+leaf)
 
 
+def require_runtime():
+    if not RUNTIME:
+        raise ValueError("historical inference/replay needs the separate runtime bundle; "
+                         "set WIKI_EVAL_RUNTIME to its workspace root (see RUN_WAVE.md). "
+                         "Use verify for the public offline check.")
+
+
 def publish_run(args,offline=None):
+    require_runtime()
     root,m,pin=validation(args.eval_root,args.split)
     result=run_wave(args,offline)
     if result["status"]!="complete":
@@ -289,6 +310,7 @@ def publish_run(args,offline=None):
 
 
 def reference(args,offline=False):
+    require_runtime()
     root,m,pin=validation(args.eval_root,args.split)
     mode="offline-fixture" if offline else "original-prepaid-api"
     selected=args.fresh_wave.resolve()
@@ -323,6 +345,12 @@ def reference(args,offline=False):
 def parse(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
     sub=p.add_subparsers(dest="action",required=True)
+    travel=sub.add_parser("grade-travel",help="Score public travel answers with the versioned constraint checker")
+    travel.add_argument("--submissions",type=Path,required=True,help="JSON object keyed by guest-01 ... guest-05")
+    travel.add_argument("--split",choices=("dev","confirmation"),required=True)
+    verify=sub.add_parser("verify",help="Verify the public frozen form offline")
+    verify.add_argument("--eval-root",type=Path,required=True)
+    verify.add_argument("--split",choices=("dev","confirmation"),default="confirmation")
     process=sub.add_parser("run")
     compose=sub.add_parser("reference")
     for group in (process,compose):
@@ -346,6 +374,18 @@ def parse(argv=None):
 if __name__=="__main__":
     try:
         args=parse()
+        if args.action=="grade-travel":
+            from research.travel_constraints import score
+            submissions=unique_read(args.submissions)
+            if not isinstance(submissions,dict):
+                raise ValueError("expected an object of actual guest submissions")
+            print(json.dumps(score(submissions,args.split),indent=2))
+            raise SystemExit(0)
+        if args.action=="verify":
+            _,manifest,pin=validation(args.eval_root,args.split)
+            print(json.dumps({"version":manifest.get("version"),"files":len(manifest["files"]),
+                              "extra_files":len(manifest.get("extra_files",{})),"sha256":pin}))
+            raise SystemExit(0)
         result=publish_run(args) if args.action=="run" else reference(args)
         # The launch console publishes aggregate progress. Prompts, answers and private test
         # values are never printed here; sealed local evidence remains available for audits.

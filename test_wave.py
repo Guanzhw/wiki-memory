@@ -6,7 +6,8 @@ import shutil
 import tempfile
 import unittest
 import run_wave as w
-from test_study import Provider,Budget
+import subprocess
+import sys
 
 
 def fixture(where):
@@ -14,19 +15,45 @@ def fixture(where):
     filelist=[*w.FROZEN_RUNNER.values(),"episodes/readback.py","replay.py","episodes/__init__.py","episodes/feedback.py"]
     for n in filelist:
         p=root/n;p.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(w.OLD_EVAL/n,p)
-    old=w.study.read(w.study.OLD/"dev/parallel-config.json")["canonical_config"]
+    if w.RUNTIME:
+        old=w.study.read(w.study.OLD/"dev/parallel-config.json")["canonical_config"]
+    else:
+        old={"scenarios":{"feedback":{"module":w.study.digest(root/"episodes/feedback.py")}}}
     files={n:w.study.digest(root/n) for n in filelist}
     m={"version":"dev-integration-fixture","split":"dev","scenarios":{"feedback":old["scenarios"]["feedback"]},
        "files":files,**{k:files[n] for k,n in w.FROZEN_RUNNER.items()}}
+    extra=where/"extra.txt"
+    extra.write_text("fixture sidecar")
+    m["extra_files"]={extra.name:w.study.digest(extra)}
     w.study.save(where/"freeze.json",m)
     return root
 
 
 class Tests(unittest.TestCase):
+    def test_public_entrypoint_and_frozen_form(self):
+        cli=[sys.executable,"-B",str(w.HERE/"run_wave.py")]
+        subprocess.run(cli+["--help"],capture_output=True,check=True)
+        with tempfile.TemporaryDirectory() as t:
+            root=fixture(Path(t))
+            cmd=cli+["verify","--eval-root",str(root),"--split","dev"]
+            verified=json.loads(subprocess.check_output(cmd))
+            self.assertTrue(verified["files"])
+            self.assertEqual(verified["extra_files"],1)
+            for target in (root/"episodes/feedback.py",root.parent/"extra.txt"):
+                with self.subTest(target=target.name):
+                    original=target.read_bytes()
+                    target.write_bytes(original+b"# changed")
+                    invalid=subprocess.run(cmd,capture_output=True,text=True)
+                    self.assertNotEqual(invalid.returncode,0)
+                    self.assertIn("checksum mismatch",invalid.stderr)
+                    target.write_bytes(original)
+
+    @unittest.skipUnless(w.RUNTIME, "historical Codex integration requires the original runtime bundle")
     def test_new_root_offline_raw_archival_and_no_double_billing(self):
+        from test_study import Provider,Budget
         with tempfile.TemporaryDirectory() as t:
             base=Path(t);root=fixture(base);out=base/"wave"
-            c=w.HERE.parent/"wiki-auto-research/candidates/source_wiki/adapter.py"
+            c=w.STUDY_DIR/"candidates/source_wiki/adapter.py"
             args=w.parse(["run","--eval-root",str(root),"--scenario","feedback","--split","dev",
                           "--out",str(out),"--adapter",str(c)])
             server=Provider();ctx=(server,Budget());original=w.publish_run(args,ctx)
