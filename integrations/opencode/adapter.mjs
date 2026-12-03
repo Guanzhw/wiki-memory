@@ -45,7 +45,7 @@ function memory(python) {
         op => requestMemory(directory, { ...op, session: `opencode:${id}` }, undefined, python));
       return `<wiki-notes-project-index>\n${index}\n</wiki-notes-project-index>`;
     },
-    async execute(directory, id, name, field, args, signal, fileSupport = false) {
+    async execute(directory, id, name, field, args, signal, fileSupport = false, scheduled = false) {
       const request = { op: name, ...(name === "create" ? fromMessage(args, sessions.get(id)?.task.parts) : args) };
       if (name === "read") request.delivery = fileSupport ? "host-files" : "description";
 
@@ -54,6 +54,9 @@ function memory(python) {
         request.default_session = `opencode:${id}`;
       }
       const result = await requestMemory(directory, request, signal, python);
+      // Code Mode exposes subcall status even when a script discards the returned object.
+      // Give the scheduled worker the native error status and the agent the original conflict.
+      if (scheduled && name === "edit" && result?.conflict) throw new Error(format(result));
       if (fileSupport && result?.representation === "original" && typeof result.data === "string") {
         const { data, ...meta } = result;
         if (!meta.media_type.startsWith("image/")) meta.representation = "file-returned-to-host";
@@ -86,7 +89,9 @@ export function createPlugin(python, loadV1Tool) {
             name: `wiki_${name}`, description,
             input: { type: "object", properties: { ...properties(name), project: { type: "string", description: "Optional target project; defaults to current." }, ...snapshotFields(name), ...(field ? { [field]: { type: "string" } } : {}) }, required: requiredFields[name] ?? (field ? [field] : []), additionalProperties: false },
             async execute(input, ctx) {
-              return { content: await wiki.execute(await directory(ctx.sessionID), ctx.sessionID, name, field, input, ctx.signal, true) };
+              const session = await host.session.get({ sessionID: ctx.sessionID });
+              return { content: await wiki.execute(session.location.directory, ctx.sessionID, name, field, input,
+                ctx.signal, true, session.title === "wiki-notes://guides/gardener") };
             },
           });
         }

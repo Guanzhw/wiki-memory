@@ -49,7 +49,9 @@ class FixtureHandler(BaseHTTPRequestHandler):
         content = message['content']
         if isinstance(content, list):
             content = next((p['text'] for p in content if p.get('type') == 'text' and p['text'] in calls), '')
-        tool = calls.get(content) if message['role'] == 'user' else None
+        scheduled = message['role'] == 'user' and content.startswith('Run the scheduled wiki-notes gardener')
+        tool = ('wiki_search', {'query': 'TITANIUM-783'}) if scheduled else (
+            calls.get(content) if message['role'] == 'user' else None)
         if tool and 'execute' in tools:
             if message['content'] == 'fixture-compact':
                 # While this real model step is in flight, queue an actual compaction.
@@ -63,7 +65,12 @@ class FixtureHandler(BaseHTTPRequestHandler):
         if tool:
             operation, arguments = tool
             name = 'execute'
-            args = {'code': f'return await tools.{operation}({json.dumps(arguments)})'}
+            code = f'return await tools.{operation}({json.dumps(arguments)})'
+            if scheduled and self.server.simulate_conflict:
+                code = ('await tools.wiki_search({query:"TITANIUM-783"}); '
+                        'try { await tools.wiki_edit({ref:"objects/index",before:"missing",after:"new"}) } '
+                        'catch (_) {} return "done"')
+            args = {'code': code}
             call = {'index': 0, 'id': 'call_fixture', 'type': 'function',
                     'function': {'name': name, 'arguments': json.dumps(args)}}
             delta, finish = {'role': 'assistant', 'tool_calls': [call]}, 'tool_calls'
@@ -150,6 +157,22 @@ def verify(binary):
         assert FIRST in system_text(stub.requests[offset]), 'first dispatch of second session omitted stored source'
         assert any(FIRST in m['content'] for q in stub.requests[offset:] for m in q['messages'] if m['role'] == 'tool')
         print('PASS real tool write, new-session index and literal search')
+
+        # Use the installed project's ordinary Code Mode, including a script that hides its editor result.
+        worker = [sys.executable, '-B', str(HERE.parent/'gardener.py'), '--project', str(project),
+                  '--host', 'opencode', '--executable', str(binary), '--model', 'fixture/replay']
+        # Keep this test on the existing loopback OpenCode server.
+        worker_env = {**env, 'OPENCODE_SERVER': line.split()[-1]}
+        stub.simulate_conflict = True
+        failed = subprocess.run(worker, cwd=project, env=worker_env, capture_output=True, text=True, timeout=30)
+        assert failed.returncode and 'unresolved write' in failed.stderr, (failed.stdout, failed.stderr)
+        stub.simulate_conflict = False
+        done = subprocess.run(worker, cwd=project, env=worker_env, capture_output=True, text=True, timeout=30)
+        assert done.returncode == 0 and 'review completed' in done.stdout, (done.stdout, done.stderr)
+        offset = len(stub.requests)
+        assert 'unchanged' in subprocess.check_output(worker, cwd=project, env=worker_env, text=True, timeout=30)
+        assert len(stub.requests) == offset
+        print('PASS scheduled OpenCode Code Mode, hidden conflict, successful retry and unchanged tick')
 
         for seed in (7, 31):
             original_png = sample_png(seed)

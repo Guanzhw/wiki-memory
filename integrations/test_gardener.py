@@ -3,55 +3,135 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 import tempfile
 import unittest
 from unittest.mock import patch
 
 from integrations.bridge import run_request, shared_projects, store_path
-from integrations.gardener import review
+from integrations.gardener import GARDENER_REF, checked_review, review
 from integrations.codex import install as codex
 from integrations.opencode import install as opencode
 
 
+def calls(host, name, args, payload, success=True):
+    content = {"content": [{"type":"text", "text":json.dumps(payload)}]}
+    if host == "pi":
+        return [{"type":"tool_execution_start", "toolCallId":"a", "args":args},
+                {"type":"tool_execution_end", "toolCallId":"a", "toolName":name, "result":content, "isError":not success}]
+    if host == "codex":
+        return [{"type":"item.completed", "item":{"type":"mcp_tool_call", "server":"wiki_notes",
+                 "tool":name, "arguments":args, "result":content, "status":"completed" if success else "failed"}}]
+    return [{"type":"tool_use","part":{"tool":name,"state":{"input":args,"status":"completed" if success else "error",
+                                                           "output":json.dumps(payload)}}}]
+
+
 class GardenerTests(unittest.TestCase):
-    def test_clock_fires_after_change_without_user_input(self):
+    def test_review_requires_project_evidence_and_resolved_writes(self):
+        for host in ("pi", "codex", "opencode"):
+            guide = calls(host, "wiki_read", {"ref":GARDENER_REF}, "guide")
+            read = calls(host, "wiki_read", {"ref":"page"}, {"ref":"page","text":"evidence"})
+            edit = calls(host, "wiki_edit", {"ref":"page"}, {"ref":"page"})
+            conflict = calls(host, "wiki_edit", {"ref":"page"}, {"conflict":True, "ref":"page"})
+            failed = calls(host, "wiki_edit", {"ref":"page"}, "missing", False)
+            with self.subTest(host=host):
+                for events in ([], guide, read + conflict, read + failed):
+                    with self.assertRaises(ValueError):
+                        checked_review(events)
+                checked_review(read + edit)
+                checked_review(calls(host, "wiki_search", {"query":"absent"}, []))
+                checked_review(read + calls(host, "wiki_edit", {"ref":"[[objects/p|topic]]"}, "failed", False)
+                               + calls(host, "wiki_edit", {"ref":"wiki://current/objects/p"}, {"ref":"wiki://current/objects/p"}),
+                               project="current")
+                checked_review(guide + read)
+                checked_review(read + failed + conflict + edit + read)
+
+    def test_failed_batch_needs_the_matching_field_and_passages(self):
+        for host in ("pi", "codex", "opencode"):
+            with self.subTest(host=host):
+                def edit(field, changes, conflict=False):
+                    return calls(host, "wiki_edit", {"ref":"p", "field":field,
+                                 "edits":[{"before":a, "after":b} for a,b in changes]},
+                                 {"ref":"p", "conflict":conflict})
+                read = calls(host, "wiki_read", {"ref":"p"}, "project")
+                receipt = read + edit("text", [("old A","new A"), ("old B","new B")], True)
+                receipt += edit("title", [("old A","new A"), ("old B","new B")])
+                receipt += edit("text", [("old C","new C")])
+                with self.assertRaises(ValueError):
+                    checked_review(receipt)
+                receipt += edit("text", [("corrected A","new A")])
+                with self.assertRaises(ValueError):
+                    checked_review(receipt)
+                checked_review(receipt + edit("text",[("old B","better B")]))
+                # One revised hunk cannot discharge two failed writes with the same replacement.
+                ambiguous = read + edit("text",[("old A","x"),("old B","x")], True)
+                with self.assertRaises(ValueError):
+                    checked_review(ambiguous + edit("text",[("other","x")]))
+
+    @unittest.skipIf(os.name == "nt", "uses an executable fixture script")
+    def test_clock_stop_and_restart_never_runs_two_hosts(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
+            project = root / "checkout"
+            project.mkdir()
+            env = dict(os.environ, WIKI_NOTES_STORE="./notes")
             host = root / "pi"
-            host.write_text("#!" + sys.executable + "\nfrom pathlib import Path\nPath('called').touch()\n")
+            events = calls("pi", "wiki_read", {"ref":"page"}, {"text":"test"})
+            host.write_text("#!" + sys.executable + "\nfrom pathlib import Path\nimport os,time\n"
+                "p=Path('count');p.write_text((p.read_text() if p.exists() else '') + '1')\n"
+                "Path('binding').write_text(os.environ['WIKI_NOTES_STORE'])\n"
+                "while not Path('finish').exists(): time.sleep(.02)\n"
+                + "\n".join("print("+repr(json.dumps(e))+")" for e in events))
             host.chmod(0o755)
-            env = dict(os.environ, WIKI_NOTES_STORE=str(root / "store"))
-            proc = subprocess.Popen([sys.executable, "-B", str(Path(__file__).with_name("gardener.py")),
-                                     "--project", tmp, "--host", "pi", "--executable", str(host),
-                                     "--every-minutes", "0.001"], env=env, stdout=subprocess.PIPE, text=True)
+            command=[sys.executable, "-B", str(Path(__file__).with_name("gardener.py")),
+                     "--project", str(project), "--host", "pi", "--executable", str(host)]
+            clock=subprocess.Popen(command+["--every-minutes",".001"], env=env, cwd=root,
+                                   stdout=subprocess.PIPE,text=True)
             try:
-                self.assertEqual(proc.stdout.readline().strip(), "unchanged")
-                with patch.dict(os.environ, env):
-                    run_request(root, {"op":"create","text":"rule"})
-                import time
-                end = time.monotonic() + 5
-                while not (root / "called").exists() and time.monotonic() < end:
-                    time.sleep(0.05)
-                self.assertTrue((root / "called").exists())
+                self.assertEqual(clock.stdout.readline().strip(),"unchanged")
+                with patch.dict(os.environ, WIKI_NOTES_STORE=str(root/"notes")):
+                    run_request(project, {"op":"create","text":"rule"})
+                deadline = time.monotonic()+5
+                while not (project/"binding").exists() and time.monotonic()<deadline:
+                    time.sleep(.02)
+                self.assertEqual((project/"binding").read_text(),str(root/"notes"))
+                clock.kill()
+                clock.wait(timeout=5)
+                restarted=subprocess.run(command, env=env, cwd=root, capture_output=True,text=True,check=True)
+                self.assertEqual(restarted.stdout.strip(),"already running")
+                self.assertEqual((project/"count").read_text(),"1")
             finally:
-                proc.terminate()
-                proc.wait(timeout=5)
-                proc.stdout.close()
+                (project/"finish").touch()
+                if clock.poll() is None:
+                    clock.terminate()
+                clock.wait(timeout=5)
+                # The independent worker retains stdout until it commits.
+                clock.stdout.read()
+                clock.stdout.close()
+            self.assertEqual(subprocess.check_output(command,env=env,cwd=root,text=True).strip(),"unchanged")
 
     def test_failures_retry_and_concurrent_edits_remain_pending(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, WIKI_NOTES_STORE=tmp):
             project = Path(tmp)
             obj = run_request(project, dict(op="create", text="initial"))
-            with self.assertRaises(subprocess.CalledProcessError):
-                review(project, [sys.executable, "-c", "raise SystemExit(1)"])
-            def change(cmd, **kwargs):
+            with self.assertRaises(ValueError):
+                review(project, [sys.executable, "-c", "print('wiki tools unavailable')"])
+            def change(*_):
                 self.assertEqual(review(project, ["unused"]), "already running")
                 run_request(project, dict(op="edit",ref=obj["ref"],before="initial",after="updated"))
-            with patch("integrations.gardener.subprocess.run", side_effect=change):
+            with patch("integrations.gardener.run_host", side_effect=change):
                 self.assertEqual(review(project, ["fixture"]), "review completed")
-            cmd = [sys.executable, "-c", "pass"]
-            self.assertEqual(review(project, cmd), "review completed")
-            self.assertEqual(review(project, cmd), "unchanged")
+            with patch("integrations.gardener.run_host"):
+                self.assertEqual(review(project, ["fixture"]), "review completed")
+                self.assertEqual(review(project, ["fixture"]), "unchanged")
+
+    def test_source_metadata_updates_schedule_review(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, WIKI_NOTES_STORE=tmp), patch("integrations.gardener.run_host"):
+            project = Path(tmp)
+            for meta in ({"title":"A"},{"title":"B"},{"description":"Superseded; see B"}):
+                run_request(project, dict(op="create",kind="source",text="same evidence",**meta))
+                self.assertEqual(review(project,["fixture"]), "review completed")
+                self.assertEqual(review(project,["fixture"]), "unchanged")
 
     def test_renamed_installation_preserves_old_settings(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"XDG_DATA_HOME":tmp}, clear=True):

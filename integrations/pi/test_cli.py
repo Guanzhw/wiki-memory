@@ -60,6 +60,11 @@ class Fixture(BaseHTTPRequestHandler):
                 links = LINK.findall("\n".join(message_text(m) for m in msgs if m["role"] == "user"))
                 if links:
                     call = ("wiki_read", {"ref": links[0]})
+        elif last["role"] == "tool" and any("Run the scheduled wiki-notes gardener" in message_text(m)
+                                             for m in msgs if m["role"] == "user"):
+            if sum(m["role"] == "tool" for m in msgs) == 1:
+                ref = LINK.search("\n".join(message_text(m) for m in msgs if m["role"] == "user"))
+                call = ("wiki_read", {"ref": ref.group()})
         if call:
             name, args = call
             data = {"tool_calls": [{"id": "call_" + name, "index": 0, "type": "function",
@@ -212,10 +217,11 @@ def run(binary):
                      "--model", "wiki-fixture/replay"]
         before = len(fixture.requests)
         first_tick = subprocess.run(scheduled, env=env, capture_output=True, text=True, timeout=40, check=True)
-        assert "review completed" in first_tick.stdout and len(fixture.requests) == before + 2
-        assert 'before=""' in message_text(fixture.requests[-1]["messages"][-1])
+        assert "review completed" in first_tick.stdout and len(fixture.requests) == before + 3
+        assert 'before=""' in message_text(fixture.requests[-2]["messages"][-1])
+        assert fixture.source == message_text(fixture.requests[-1]["messages"][-1])
         idle_tick = subprocess.run(scheduled, env=env, capture_output=True, text=True, timeout=40, check=True)
-        assert "unchanged" in idle_tick.stdout and len(fixture.requests) == before + 2
+        assert "unchanged" in idle_tick.stdout and len(fixture.requests) == before + 3
         print("PASS scheduled gardener launched Pi, read the built-in guide, then skipped the unchanged project")
         for seed in (7, 31):
             original_png = sample_png(seed)

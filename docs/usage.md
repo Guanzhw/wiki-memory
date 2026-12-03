@@ -2,7 +2,7 @@
 
 项目内子目录和同一 Git 仓库的 worktree 默认共享记忆，独立克隆各自保存。非 Git 项目按宿主绑定的项目目录区分。要让多个克隆有意共享记忆，可以为它们设置相同的 `WIKI_NOTES_PROJECT`。设置 `WIKI_NOTES_STORE` 为同一个绝对目录可指定本地存储位置。如果已用 Python 示例写过记忆，把这两个变量分别设为当时的 `--project` 值和 `--store` 路径即可读回。默认使用当前用户的数据目录，不需要另行启动服务或为记忆引擎配置模型。
 
-宿主具体版本、索引何时重新注入、安装验证与卸载方式见 [OpenCode](../integrations/opencode/README.md)、[Codex CLI](../integrations/codex/README.md)、[Pi](../integrations/pi/README.md)。引擎接口见 [Python 与 JSONL](../plugin/README.md)，评测依据见 [七轮实验结果](../RESULTS.md)。
+宿主具体版本、索引何时重新注入、安装验证与卸载方式见 [OpenCode](../integrations/opencode/README.md)、[Codex CLI](../integrations/codex/README.md)、[Pi](../integrations/pi/README.md)。引擎接口见 [Python 与 JSONL](../plugin/README.md)，评测依据见 [七轮实验结果](https://github.com/Guanzhw/wiki-notes/blob/main/RESULTS.md)。
 
 对新旧接口归档的文本，使用 `wiki_delete(ref)` 可以删除写入回执或索引链接指向的原始条目。当前项目和新准备的索引会移除它；已固定的旧会话快照保留当时的记录，刷新后生效。这是逻辑删除，历史文件仍保留。读写逻辑引用可以使用反斜杠以及库内的 `.`、`..`。
 
@@ -20,7 +20,9 @@
 python3 "$HOME/wiki-notes/integrations/gardener.py" --project "$PWD" --host pi --every-minutes 60
 ```
 
-保持这个进程运行，或把去掉 `--every-minutes 60` 的单次命令交给系统定时器。用于无人值守时采用绝对路径，并提供同一用户的宿主登录、工具授权、项目和存储配置。可选 `--host codex`、`--host opencode`，以及 `--executable`、`--model`。本地检查已更改的项目才启动新的宿主会话，模型调用使用该宿主的账户；无变化时仅做本地查询。同一库同时只运行一个 gardener。保留上次成功检查时的输入版本，整理期间的并发写入和园丁自己的修改会在下一次检查时复核；宿主失败则下个周期再试。常驻进程退出后停止检查，需要跨重启运行时交给系统服务。
+保持这个进程运行，或把去掉 `--every-minutes 60` 的单次命令交给系统定时器。用于无人值守时采用绝对路径，并提供同一用户的宿主登录、工具授权、项目和存储配置。可选 `--host codex`、`--host opencode`，以及 `--executable`、`--model`。本地检查已更改的项目才启动新的宿主会话，模型调用使用该宿主的账户；无变化时仅做本地查询。同一库同时只运行一个 gardener。保留上次成功检查时的输入版本，整理期间的并发写入和园丁自己的修改会在下一次检查时复核；宿主失败则下个周期再试。停止时钟会阻止新的检查，已经启动的整理会话持锁直至结束。宿主退出后，调度器还会核对 wiki 查询和写入回执，再推进检查点。常驻进程退出后停止检查，需要跨重启运行时交给系统服务。
+
+使用无人值守的 Codex 时，需要先信任该项目并为 wiki 工具配置非交互式批准。若希望自动批准该 MCP 服务的所有笔记工具，可在项目 `.codex/config.toml` 已有的 `[mcp_servers.wiki_notes]` 段内设置 `default_tools_approval_mode = "approve"`。重新运行安装器会重建该段。若同一用户希望所有使用此服务名的项目信任这些工具，也可将该选项放在用户的 Codex 配置中。
 
 例如两页分别说明重试沿用旧键、独立补偿生成新键。核对依据后，可以在现有主题页补上区分两者的条件，保留各服务的例外，让索引链接到该页。若现有页面已经足够，整理可以直接结束。详见[给 agent 的整理说明](../plugin/gardener.md)。
 
