@@ -120,3 +120,36 @@ test("attachment position preserves bytes and filename across host representatio
     }
   }
 });
+
+test("extensionless host files retain the same image, filename and MIME as inline attachments", async t => {
+  const {fromMessage, displayObject} = await import("../object_tools.mjs");
+  const {requestMemory} = await import("../node_bridge.mjs");
+  const {pathToFileURL} = await import("node:url");
+  const project = await mkdtemp(join(tmpdir(), "wiki-notes attachments "));
+  const old = process.env.WIKI_NOTES_STORE;
+  process.env.WIKI_NOTES_STORE = join(project, "library");
+  t.after(async () => {
+    if (old === undefined) delete process.env.WIKI_NOTES_STORE;
+    else process.env.WIKI_NOTES_STORE = old;
+    await rm(project, {recursive:true, force:true});
+  });
+  for (const mime of ["image/png","image/jpeg"]) {
+    const ext = mime.split("/")[1];
+    const bytes = Buffer.from("fixture-" + ext);
+    const filename = "图-" + ext + "." + ext;
+    const path = join(project, "temporary-file");
+    await writeFile(path, bytes);
+    const parts = [
+      {type:"file", filename, mime, url:pathToFileURL(path).href},
+      {type:"file", filename, mime, url:"data:" + mime + ";base64," + bytes.toString("base64")},
+    ];
+    for (const part of parts) {
+      const op = fromMessage({op:"create", attachment_number:1}, [part]);
+      const asset = await requestMemory(project, op, undefined, python);
+      assert.equal(asset.filename, filename);
+      assert.equal(asset.media_type, mime);
+      const read = await requestMemory(project, {op:"read", ref:asset.ref, delivery:"images"}, undefined, python);
+      assert.deepEqual(displayObject(read, true)[1], {type:"image", mimeType:mime, data:bytes.toString("base64")});
+    }
+  }
+});

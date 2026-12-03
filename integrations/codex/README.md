@@ -23,7 +23,7 @@ py -3 "$HOME\wiki-notes\integrations\codex\install.py" --project "$PWD"
 codex
 ```
 
-在 Codex 里信任目标项目。第一次安装时打开 `/hooks`，找到 **Reading project notes** 与 **Checking project note changes**，核对命令后信任这些钩子，然后开一个新会话。Codex 按钩子定义的哈希记录信任。另一个项目可以复用同一份源码，在其目录再次执行安装器。安装器保存 Python 和源码的绝对路径，移动源码或更换解释器后重新运行即可。安装命令可重复执行。 [Codex 钩子文档](https://developers.openai.com/codex/hooks/) · [Codex MCP 文档](https://developers.openai.com/codex/mcp/)
+在 Codex 里信任目标项目。第一次安装时打开 `/hooks`，找到 **Reading project notes** 与 **Checking project note changes**，核对命令后信任这些钩子，然后开一个新会话。Codex 按钩子定义的哈希记录信任。另一个项目可以复用同一份源码，在其目录再次执行安装器。笔记库按会话工作目录选择。复制该配置到独立克隆后会使用克隆自己的笔记，同一仓库的 worktree 仍共享笔记。安装器保存 Python 和源码的绝对路径，移动源码或更换解释器后重新运行即可。安装命令可重复执行。 [Codex 钩子文档](https://developers.openai.com/codex/hooks/) · [Codex MCP 文档](https://developers.openai.com/codex/mcp/)
 
 ## 验证
 
@@ -35,7 +35,7 @@ codex
 | `wiki_delete` | 按来源引用删除当前记忆，已有会话刷新后可见 |
 | `wiki_list`、`wiki_search`、`wiki_read` | 列出、查找及打开归档来源或阅读页 |
 
-首次注入时 Codex 尚未提供任务文本，钩子使用空查询生成项目索引，同时传入 `codex:<session_id>` 作为该会话的快照键。将此键传给查询工具可阅读当时注入的视图；省略它可查询当前已归档的资料。收到 `compact` 事件后，钩子在同一键上刷新视图。钩子和 MCP 服务使用同一个项目绑定，也支持宿主设置的 `WIKI_NOTES_STORE` 与 `WIKI_NOTES_PROJECT`。由 agent 调用 `wiki_create` 选择要留存的内容。
+首次注入时 Codex 尚未提供任务文本，钩子使用空查询生成项目索引，同时传入 `codex:<session_id>` 作为该会话的快照键。在当前项目将此键传给查询工具可阅读当时注入的视图。查询共享项目时，沿注入的共享链接回读，或省略会话键查询该项目的当前资料。收到 `compact` 事件后，钩子在同一键上刷新视图。钩子和 MCP 服务使用同一个项目绑定，也支持宿主设置的 `WIKI_NOTES_STORE` 与 `WIKI_NOTES_PROJECT`。由 agent 调用 `wiki_create` 选择要留存的内容。
 
 ## 移除与测试
 

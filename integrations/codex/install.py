@@ -30,12 +30,12 @@ def hook_command(argv):
     return "powershell.exe -NoProfile -NonInteractive -EncodedCommand " + encoded
 
 
-def config_block(project, begin=BEGIN):
+def config_block(begin=BEGIN):
     interpreter = sys.executable
     bridge = str(HERE.parent / "bridge.py")
-    args = ["-X", "utf8", "-B", bridge, "mcp", "--image-only-media", "--project-dir", str(project)]
+    args = ["-X", "utf8", "-B", bridge, "mcp", "--image-only-media"]
     hook = hook_command([interpreter, "-X", "utf8", "-B",
-                         str(HERE / "session_start.py"), "--project-dir", str(project)])
+                         str(HERE / "session_start.py")])
     # JSON strings and these string arrays are valid TOML.
     def quote(value):
         return json.dumps(value, ensure_ascii=False)
@@ -93,7 +93,7 @@ def update(project, remove=False):
         if original and not original.endswith("\n"):
             original += separator
             begin = BEGIN_JOINED
-        updated = original + config_block(project, begin).replace("\n", separator)
+        updated = original + config_block(begin).replace("\n", separator)
     tomllib.loads(updated)
     data = bom + updated.encode("utf-8")
     if data == previous:

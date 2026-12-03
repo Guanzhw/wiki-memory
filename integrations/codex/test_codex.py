@@ -152,9 +152,64 @@ class CodexIntegration(unittest.TestCase):
                 self.assertTrue(raw.startswith(original))
                 parsed = tomllib.loads(raw.decode('utf-8-sig'))
                 self.assertEqual(len(parsed['hooks']['SessionStart']), 1)
-                self.assertEqual(parsed['mcp_servers']['wiki_notes']['args'][-1], str(project.resolve()))
+                self.assertNotIn(str(project.resolve()), raw.decode('utf-8-sig'))
             subprocess.run(INSTALL + [str(project), '--remove'], check=True, capture_output=True)
             self.assertEqual(config.read_bytes(), original)
+
+    @unittest.skipUnless(shutil.which('codex'), 'Codex CLI is required for the host test')
+    def test_copied_install_binds_thread_checkout_and_shares_worktrees(self):
+        with tempfile.TemporaryDirectory() as temp, ExitStack() as stack:
+            root = Path(temp)
+            a, b, tree, profile = (root / name for name in ('first', 'clone', 'worktree', 'profile'))
+            subprocess.run(['git', 'init', '-q', str(a)], check=True)
+            subprocess.run(INSTALL + [str(a)], check=True, capture_output=True)
+            subprocess.run(['git', '-C', str(a), 'add', '.codex/config.toml'], check=True)
+            subprocess.run(['git', '-C', str(a), '-c', 'user.name=fixture', '-c',
+                            'user.email=fixture@example.invalid', 'commit', '-qm', 'portable config'], check=True)
+            subprocess.run(['git', 'clone', '-q', str(a), str(b)], check=True)
+            subprocess.run(['git', '-C', str(a), 'worktree', 'add', '-q', '--detach', str(tree)], check=True)
+            profile.mkdir()
+            http, prompts = reply_server()
+            threading.Thread(target=http.serve_forever, daemon=True).start()
+            stack.callback(http.server_close)
+            stack.callback(http.shutdown)
+            (profile / 'config.toml').write_text(
+                'model="gpt-5.1"\nmodel_provider="fixture"\n[model_providers.fixture]\nname="fixture"\n'
+                f'base_url="http://127.0.0.1:{http.server_port}/v1"\nwire_api="responses"\n'
+                'request_max_retries=0\nstream_max_retries=0\n' + ''.join(
+                f'[projects.{json.dumps(str(path))}]\ntrust_level="trusted"\n' for path in (a, b, tree)))
+            env = dict(os.environ, CODEX_HOME=str(profile), WIKI_NOTES_STORE=str(root / 'store'),
+                       WIKI_NOTES_PROJECT='')
+            proc = stack.enter_context(subprocess.Popen(['codex', '--no-daemon', 'app-server', '--stdio'],
+                cwd=root, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                text=True, encoding='utf-8'))
+            stack.callback(proc.kill)
+            app = AppServer(proc)
+            app.request('initialize', {'clientInfo': {'name':'wiki_test','version':'1'},
+                                       'capabilities':{'experimentalApi':True}})
+            app.send({'method':'initialized'})
+            settings = app.request('hooks/list', {'cwds':[str(path) for path in (a, b, tree)]})['data']
+            trusted = {h['key']: {'trusted_hash': h['currentHash']} for checkout in settings for h in checkout['hooks']}
+            app.request('config/batchWrite', {'edits':[{'keyPath':'hooks.state','mergeStrategy':'upsert',
+                        'value':trusted}], 'reloadUserConfig':True})
+            threads = []
+            for checkout in (a, b, tree):
+                nested = checkout / 'nested'
+                nested.mkdir()
+                threads.append(app.request('thread/start', {'cwd':str(nested)})['thread']['id'])
+            for thread, title in zip(threads, ('only-first','only-clone','shared-worktree')):
+                app.tool(thread, 'wiki_create', title=title, text=title)
+                app.tool(thread, 'wiki_create', kind='source', text='source-' + title)
+            for thread, expected in zip(threads, ({'only-first','shared-worktree'}, {'only-clone'},
+                                                   {'only-first','shared-worktree'})):
+                hits = app.tool(thread, 'wiki_search', kind='page')
+                self.assertEqual({r['title'] for r in hits}, expected)
+                checkout = (a, b, tree)[threads.index(thread)]
+                fresh = app.request('thread/start', {'cwd':str(checkout / 'nested')})['thread']['id']
+                app.turn(fresh)
+                index, = prompts[-1]
+                self.assertEqual({title for title in ('only-first','only-clone','shared-worktree')
+                                  if 'source-' + title in index}, expected)
 
     @unittest.skipUnless(shutil.which('codex'), 'Codex CLI is required for the host test')
     def test_real_host_write_start_and_compact(self):
@@ -216,6 +271,10 @@ class CodexIntegration(unittest.TestCase):
             self.assertNotIn(new, index)
             session = 'codex:' + reader
             self.assertIn(session, index)
+            self.assertIn("Current-project snapshot", index)
+            self.assertIn("omit session", index)
+            self.assertIn(shared['source_ref'], app.tool(reader, 'wiki_list', project='payments'))
+            self.assertTrue(app.tool(reader, 'wiki_search', project='payments', query='refund'))
             blocks = provider_tool_turn(app, http, reader, 'wiki_read', {'ref': image['ref']}, raw=True)
             self.assertTrue(any(b.get('type') == 'input_image' and b.get('image_url') == 'data:image/png;base64,' + png
                                 for b in blocks), blocks)

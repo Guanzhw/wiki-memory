@@ -10,9 +10,10 @@ from bridge import run_request
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--project-dir", required=True, type=Path)
-    project = parser.parse_args().project_dir
+    parser.add_argument("--project-dir", type=Path)
+    project_override = parser.parse_args().project_dir
     event = json.load(sys.stdin)
+    project = project_override or Path(event.get("cwd") or Path.cwd())
     name = event["hook_event_name"]
     session = f"codex:{event['session_id']}"
     def op(operation, **fields):
@@ -33,7 +34,7 @@ def main():
     if name == "SessionStart":
         view = op("prepare", prompt="")
         state = view["editable_index"]
-        context = f"Project notes (wiki-notes). Snapshot for wiki_search, wiki_read, and wiki_list: {session}\n\n{view['index']}"
+        context = f"Project notes (wiki-notes). Current-project snapshot for wiki_search, wiki_read, and wiki_list: {session}. For shared projects, follow the injected links or omit session when querying a peer.\n\n{view['index']}"
     else:
         state = op("context")
         context = f"Editable INDEX: {state['ref']}\n{state['text']}" if state["index_changed"] else ""

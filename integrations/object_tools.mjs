@@ -24,8 +24,9 @@ export function fromMessage(args, parts) {
   const source = item.media?.source;
   const uri = item.uri ?? item.url ?? source?.url ?? "";
   const match = /^data:([^;,]+);base64,([\s\S]*)$/.exec(uri);
-  if (uri.startsWith("file:")) return {...request, attachment_path:fileURLToPath(uri)};
   const mime = item.mimeType || item.mime || source?.mediaType || match?.[1];
+  if (uri.startsWith("file:")) return {...request, attachment_path:fileURLToPath(uri),
+    attachment_filename:item.filename || item.name, media_type:mime};
   const data = item.data ?? (source?.type === "bytes" ? Buffer.from(source.data).toString("base64") : source?.data) ?? match?.[2];
   if (!mime || typeof data !== "string") throw new Error("Host did not provide attachment bytes or a file");
   return {...request, attachment: {filename:item.filename || item.name || "attachment-" + attachment_number,

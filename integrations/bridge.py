@@ -97,8 +97,9 @@ def run_request(project_dir, request):
         if "attachment" in request:
             raise ValueError("Supply one attachment")
         source = Path(project_dir) / request["attachment_path"]
-        request = {**request, "attachment": {"filename": source.name,
-                   "media_type": mimetypes.guess_type(source.name)[0],
+        filename = request.get("attachment_filename") or source.name
+        request = {**request, "attachment": {"filename": filename,
+                   "media_type": request.get("media_type") or mimetypes.guess_type(filename)[0] or mimetypes.guess_type(source.name)[0],
                    "base64": base64.b64encode(source.read_bytes()).decode()}}
     current = bound_project(project_dir)
     peers = shared_projects(project_dir) if op == "prepare" else {}
