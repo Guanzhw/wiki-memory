@@ -1,4 +1,4 @@
-"""A host-independent interface to frozen local wiki-memory engines."""
+"""A host-independent interface to frozen local wiki-notes engines."""
 import argparse
 import base64
 import builtins
@@ -20,6 +20,7 @@ from uuid import uuid4
 
 ENGINES_DIR = Path(__file__).resolve().parent / "engines"
 PROJECT_INDEX = "10-Projects/evaluation/INDEX.md"
+GARDENER_REF = "wiki-notes://guides/gardener"
 DEFAULT_ENGINE = "r07"
 ENGINES = ("r01", "r02", "r03", "r04", "r05", "r06", "r07")
 
@@ -59,7 +60,7 @@ def load_engine(relative, **dependencies):
     # Resolve the candidate's top-level imports privately, without changing host modules.
     path = ENGINES_DIR / relative
     source = path.read_bytes()
-    name = "_wiki_memory_" + path.stem
+    name = "_wiki_notes_" + path.stem
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     if dependencies:
@@ -137,7 +138,7 @@ def clone_file(src, dest):
         return shutil.copyfile(src, dest)
 
 
-class WikiMemory:
+class WikiNotes:
     """A host binds one local root and a logical project. Sessions pin immutable views."""
 
     def __init__(self, store, project, *, engine=None, project_digest=None):
@@ -153,7 +154,7 @@ class WikiMemory:
             default_db = root / "engines" / DEFAULT_ENGINE / project_dir / "sessions.sqlite3"
             engine = "r01" if legacy_db.is_file() and not default_db.is_file() else DEFAULT_ENGINE
         if engine not in ENGINES:
-            raise ValueError("Unknown wiki-memory engine")
+            raise ValueError("Unknown wiki-notes engine")
         self._engine = engine
         self._compact = compact_engine() if engine == "r02" else None
         self._adaptive = adaptive_engine() if engine in ("r03","r04","r07") else None
@@ -437,7 +438,7 @@ def open_project_memory(store, target, engine):
     # Auto-addressed repositories retain their original on-disk identity.
     digest = target.removeprefix("repo-")
     addressed = target.startswith("repo-") and len(digest) == 64 and all(c in "0123456789abcdef" for c in digest)
-    return WikiMemory(store, target, engine=engine, project_digest=digest if addressed else None)
+    return WikiNotes(store, target, engine=engine, project_digest=digest if addressed else None)
 
 
 @lru_cache(maxsize=1)
@@ -477,6 +478,8 @@ def shared_navigation(store, target, peers, prompt, engine):
 
 def route_request(store, current, request, *, peers=None, engine=None):
     op = request["op"]
+    if op == "read" and request.get("ref") == GARDENER_REF:
+        return Path(__file__).with_name("gardener.md").read_text(encoding="utf-8")
     selected = request.get("project")
     if selected is not None and (not isinstance(selected, str) or not selected):
         raise ValueError("Expected a project name")
@@ -561,7 +564,8 @@ def route_request(store, current, request, *, peers=None, engine=None):
             navigation = shared_navigation(store, target, peers, request["prompt"], engine)
         files = {k: public_value(v) for k, v in request.get("public_inputs", {}).items()}
         context = objects.context(session)
-        navigation += "\nKeep knowledge useful to future work. Skip session recaps and action logs. When a fact changes, edit the existing entry to state the current fact. Skip change notes. Delete obsolete entries. If nothing reusable changed, write nothing.\n" + editorial(context)
+        navigation += "\nKeep knowledge useful to future work. Skip session recaps and action logs. When a fact changes, edit the existing entry to state the current fact. Skip change notes. Delete obsolete entries. If nothing reusable changed, write nothing.\n"
+        navigation += f"For a requested review or a cross-page issue encountered at work, wiki_read {GARDENER_REF}.\n" + editorial(context)
         result = memory.prepare(request["session"], request["prompt"], files, navigation)
         for anchor in result["anchors"]:
             if "source_path" in anchor:
@@ -595,6 +599,8 @@ def main():
             result = {"ok": False, "error": str(exc)}
         print(json.dumps(result,ensure_ascii=False),flush=True)
 
+
+WikiMemory = WikiNotes  # Original public class name.
 
 if __name__=="__main__":
     main()

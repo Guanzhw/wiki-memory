@@ -10,7 +10,7 @@
 
 ```bash
 # 在准备使用记忆的项目根目录执行。插件源码单独保存一次。
-git clone https://github.com/Guanzhw/wiki-memory.git "$HOME/wiki-notes"
+git clone https://github.com/Guanzhw/wiki-notes.git "$HOME/wiki-notes"
 python3 "$HOME/wiki-notes/integrations/codex/install.py" --project "$PWD"
 codex
 ```
@@ -18,16 +18,16 @@ codex
 原生 Windows PowerShell 的对应命令如下，需要已安装 Python 3.11+ 和 Codex。Windows 原生进程和钩子尚未做实机验证。
 
 ```powershell
-git clone -c core.autocrlf=false https://github.com/Guanzhw/wiki-memory.git "$HOME\wiki-notes"
+git clone -c core.autocrlf=false https://github.com/Guanzhw/wiki-notes.git "$HOME\wiki-notes"
 py -3 "$HOME\wiki-notes\integrations\codex\install.py" --project "$PWD"
 codex
 ```
 
-在 Codex 里信任目标项目。第一次安装时打开 `/hooks`，找到 **Reading project memory** 与 **Checking project memory changes**，核对命令后信任这些钩子，然后开一个新会话。Codex 按钩子定义的哈希记录信任。另一个项目可以复用同一份源码，在其目录再次执行安装器。安装器保存 Python 和源码的绝对路径，移动源码或更换解释器后重新运行即可。安装命令可重复执行。 [Codex 钩子文档](https://developers.openai.com/codex/hooks/) · [Codex MCP 文档](https://developers.openai.com/codex/mcp/)
+在 Codex 里信任目标项目。第一次安装时打开 `/hooks`，找到 **Reading project notes** 与 **Checking project note changes**，核对命令后信任这些钩子，然后开一个新会话。Codex 按钩子定义的哈希记录信任。另一个项目可以复用同一份源码，在其目录再次执行安装器。安装器保存 Python 和源码的绝对路径，移动源码或更换解释器后重新运行即可。安装命令可重复执行。 [Codex 钩子文档](https://developers.openai.com/codex/hooks/) · [Codex MCP 文档](https://developers.openai.com/codex/mcp/)
 
 ## 验证
 
-从目标项目运行 `codex mcp get wiki_memory --json`，应看到已启用的 `stdio` 服务。打开新会话，让 agent “用 `wiki_create` 记住这条项目决定：预发布端口为 8317”。再启动独立会话，询问预发布端口并要求通过 `wiki_search`、`wiki_read` 核对先前记录。可用 `/compact` 验证压缩后的会话也能获得最新索引。
+从目标项目运行 `codex mcp get wiki_notes --json`，应看到已启用的 `stdio` 服务。打开新会话，让 agent “用 `wiki_create` 记住这条项目决定：预发布端口为 8317”。再启动独立会话，询问预发布端口并要求通过 `wiki_search`、`wiki_read` 核对先前记录。可用 `/compact` 验证压缩后的会话也能获得最新索引。
 
 | MCP 工具 | 用途 |
 |---|---|
@@ -35,7 +35,7 @@ codex
 | `wiki_delete` | 按来源引用删除当前记忆，已有会话刷新后可见 |
 | `wiki_list`、`wiki_search`、`wiki_read` | 列出、查找及打开归档来源或阅读页 |
 
-首次注入时 Codex 尚未提供任务文本，钩子使用空查询生成项目索引，同时传入 `codex:<session_id>` 作为该会话的快照键。将此键传给查询工具可阅读当时注入的视图；省略它可查询当前已归档的资料。收到 `compact` 事件后，钩子在同一键上刷新视图。钩子和 MCP 服务使用同一个项目绑定，也支持宿主设置的 `WIKI_MEMORY_STORE` 与 `WIKI_MEMORY_PROJECT`。由 agent 调用 `wiki_create` 选择要留存的内容。
+首次注入时 Codex 尚未提供任务文本，钩子使用空查询生成项目索引，同时传入 `codex:<session_id>` 作为该会话的快照键。将此键传给查询工具可阅读当时注入的视图；省略它可查询当前已归档的资料。收到 `compact` 事件后，钩子在同一键上刷新视图。钩子和 MCP 服务使用同一个项目绑定，也支持宿主设置的 `WIKI_NOTES_STORE` 与 `WIKI_NOTES_PROJECT`。由 agent 调用 `wiki_create` 选择要留存的内容。
 
 ## 移除与测试
 

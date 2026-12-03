@@ -1,6 +1,6 @@
 # wiki-notes 使用指南
 
-项目内子目录和同一 Git 仓库的 worktree 默认共享记忆，独立克隆各自保存。非 Git 项目按宿主绑定的项目目录区分。要让多个克隆有意共享记忆，可以为它们设置相同的 `WIKI_MEMORY_PROJECT`。设置 `WIKI_MEMORY_STORE` 为同一个绝对目录可指定本地存储位置。如果已用 Python 示例写过记忆，把这两个变量分别设为当时的 `--project` 值和 `--store` 路径即可读回。默认使用当前用户的数据目录，不需要另行启动服务或为记忆引擎配置模型。
+项目内子目录和同一 Git 仓库的 worktree 默认共享记忆，独立克隆各自保存。非 Git 项目按宿主绑定的项目目录区分。要让多个克隆有意共享记忆，可以为它们设置相同的 `WIKI_NOTES_PROJECT`。设置 `WIKI_NOTES_STORE` 为同一个绝对目录可指定本地存储位置。如果已用 Python 示例写过记忆，把这两个变量分别设为当时的 `--project` 值和 `--store` 路径即可读回。默认使用当前用户的数据目录，不需要另行启动服务或为记忆引擎配置模型。
 
 宿主具体版本、索引何时重新注入、安装验证与卸载方式见 [OpenCode](../integrations/opencode/README.md)、[Codex CLI](../integrations/codex/README.md)、[Pi](../integrations/pi/README.md)。引擎接口见 [Python 与 JSONL](../plugin/README.md)，评测依据见 [七轮实验结果](../RESULTS.md)。
 
@@ -11,6 +11,18 @@
 三个宿主都提供 `wiki_list`、`wiki_search`、`wiki_read`、`wiki_create`、`wiki_edit` 和 `wiki_delete`。宿主在会话启动及压缩后自动准备 INDEX，并在后续请求中提供已变更的可编辑 INDEX。
 
 用 `wiki_create(text=...)` 建立可持续修订的知识页，用 `wiki_create(kind="source", text=...)` 原样归档依据。文本原件复用旧归档的索引、去重与读取路径，旧链接继续有效。归档返回的 `ref` 可以直接读取或删除。附件仍通过同一个创建工具保存。
+
+### 自动整理
+
+在 Codex CLI、OpenCode 或 Pi 中，直接告诉当前 agent「整理退款重试相关的笔记」。如果它在处理别的任务时碰到相互矛盾、重复或需要合起来理解的页面，也可以围绕那个问题整理。首次索引和压缩后的索引都附有一个说明入口，agent 通过 `wiki_read(ref="wiki-notes://guides/gardener")` 按需展开。也可以启用独立时钟。先在目标项目装好一个宿主集成，再运行下面的命令。示例选择每 60 分钟检查一次；启动时也会检查一次。开启后即使所有交互会话都已关闭，也能自己触发。
+
+```sh
+python3 "$HOME/wiki-notes/integrations/gardener.py" --project "$PWD" --host pi --every-minutes 60
+```
+
+保持这个进程运行，或把去掉 `--every-minutes 60` 的单次命令交给系统定时器。用于无人值守时采用绝对路径，并提供同一用户的宿主登录、工具授权、项目和存储配置。可选 `--host codex`、`--host opencode`，以及 `--executable`、`--model`。本地检查已更改的项目才启动新的宿主会话，模型调用使用该宿主的账户；无变化时仅做本地查询。同一库同时只运行一个 gardener。保留上次成功检查时的输入版本，整理期间的并发写入和园丁自己的修改会在下一次检查时复核；宿主失败则下个周期再试。常驻进程退出后停止检查，需要跨重启运行时交给系统服务。
+
+例如两页分别说明重试沿用旧键、独立补偿生成新键。核对依据后，可以在现有主题页补上区分两者的条件，保留各服务的例外，让索引链接到该页。若现有页面已经足够，整理可以直接结束。详见[给 agent 的整理说明](../plugin/gardener.md)。
 
 ### 维护页面和媒体
 
@@ -39,7 +51,7 @@
 
 ### 子项目与共享记忆
 
-在需要参与协作的仓库根目录放置 `.wiki-memory.json`。例如在 api 和 web 仓库各放一份：
+在需要参与协作的仓库根目录放置 `.wiki-notes.json`。例如在 api 和 web 仓库各放一份：
 
 ```json
 {"shared_projects":{"payments":"支付协议、退款语义和跨服务约定","observability":"跨服务追踪字段"}}
@@ -52,7 +64,7 @@
 - 在 web 中调用 `wiki_search(project="payments", query="幂等键")`，再把结果的 `wiki://…` 引用传给 `wiki_read(ref=...)`。删除同样支持完整引用。
 - 六个工具都接受可选的 `project`。显式选择项目的 list、search 返回带项目的引用；原有相对路径仍可在来源项目内使用。宿主在注入共享索引时自动固定相应视图。直接跨项目读取默认打开最新版本。
 
-`WIKI_MEMORY_PROJECT` 仍可设置当前项目的名字。默认按仓库定位的项目使用 `repo-` 加 64 位十六进制摘要作为可转发的逻辑地址；该格式保留给仓库地址。
+`WIKI_NOTES_PROJECT` 仍可设置当前项目的名字。默认按仓库定位的项目使用 `repo-` 加 64 位十六进制摘要作为可转发的逻辑地址；该格式保留给仓库地址。
 
 若希望 agent 开始任务时直接看到共享 INDEX，可由接收方逐项配置：
 
@@ -61,3 +73,7 @@
 ```
 
 字符串和 `mode: "link"` 保留导航。设为 `index` 后，首次注入及压缩后刷新会附上 payments 自己的任务索引，链接指向当次共享视图。双方分别配置即可互相注入，仅展开直接配置的一层。默认写入仍归当前项目。
+
+### 从 wiki-memory 升级
+
+重新运行本项目的宿主安装命令，再开新会话。安装器更新自己生成的旧 Codex 配置块和 OpenCode 入口。新设置使用 `WIKI_NOTES_STORE`、`WIKI_NOTES_PROJECT`、`WIKI_NOTES_PYTHON` 和 `.wiki-notes.json`，旧名继续作为回退。新安装默认使用 `wiki-notes` 数据目录；只有旧库存在时继续使用旧目录。两个库都存在时可用 `WIKI_NOTES_STORE` 显式选择。Python 推荐 `from plugin import WikiNotes`，原导入与脚本仍可用。

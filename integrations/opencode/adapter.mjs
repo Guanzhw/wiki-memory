@@ -43,7 +43,7 @@ function memory(python) {
       const view = await prepare(directory, id, task);
       const index = await liveIndex(view, sessions.get(id),
         op => requestMemory(directory, { ...op, session: `opencode:${id}` }, undefined, python));
-      return `<wiki-memory-project-index>\n${index}\n</wiki-memory-project-index>`;
+      return `<wiki-notes-project-index>\n${index}\n</wiki-notes-project-index>`;
     },
     async execute(directory, id, name, field, args, signal, fileSupport = false) {
       const request = { op: name, ...(name === "create" ? fromMessage(args, sessions.get(id)?.task.parts) : args) };
@@ -67,7 +67,7 @@ function memory(python) {
 
 export function createPlugin(python, loadV1Tool) {
   return {
-    id: "wiki-memory",
+    id: "wiki-notes",
     async setup(host) {
       const wiki = memory(python);
       const directory = async id => (await host.session.get({ sessionID: id })).location.directory;
@@ -76,7 +76,7 @@ export function createPlugin(python, loadV1Tool) {
         const user = users.at(-1);
         const task = user && { id: user.id || String(users.length), text: textOf(user.content), parts:user.content };
         const index = await wiki.index(await directory(event.sessionID), event.sessionID, task);
-        event.system = event.system.filter(part => !part.text?.startsWith("<wiki-memory-project-index>\n"));
+        event.system = event.system.filter(part => !/^<wiki-(?:notes|memory)-project-index>\n/.test(part.text ?? ""));
         event.system.push({ type: "text", text: index });
       });
       await host.session.hook("compaction", event => { wiki.refresh(event.sessionID); });
@@ -128,8 +128,8 @@ export function createPlugin(python, loadV1Tool) {
           const user = output.messages.findLast(message => message.info.role === "user");
           if (!user) return;
           const { sessionID, id } = user.info;
-          const memoryID = `${id}-wiki-memory`;
-          const parts = user.parts.filter(part => part.id !== memoryID);
+          const memoryID = `${id}-wiki-notes`;
+          const parts = user.parts.filter(part => part.id !== memoryID && part.id !== `${id}-wiki-memory`);
           const index = await wiki.index(host.directory, sessionID, { id, text: textOf(parts), parts });
           // Replace the outbound array rather than mutate any persisted user part.
           user.parts = [{ type: "text", text: index, synthetic: true, id: memoryID, messageID: id, sessionID }, ...parts];

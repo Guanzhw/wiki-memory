@@ -36,6 +36,28 @@ class ObjectTests(unittest.TestCase):
         self.assertTrue(data["ok"], data)
         return data["result"]
 
+    def test_gardener_discovery_and_publication_from_empty_or_populated_index(self):
+        guide_ref = "wiki-notes://guides/gardener"
+        for initial in ("", "Existing navigation"):
+            with self.subTest(initial=initial):
+                opening = self.op("prepare", session="writer", prompt="Review retries")
+                index = opening["editable_index"]["ref"]
+                self.assertIn(guide_ref, opening["index"])
+                guide = call_tool(self.root, "wiki_read", {"ref": guide_ref})["content"][0]["text"]
+                self.assertIn('before=""', guide)
+                self.assertNotIn(guide, opening["index"])
+                self.op("delete", ref=index)
+                if initial:
+                    self.op("edit", ref=index, before="", after=initial)
+                rule = self.op("create", title="Retries", text="Reuse the key. A new operation gets a new key.")
+                current = self.op("read", ref=index)["text"]
+                link = f"Retries [[{rule['ref']}]]"
+                self.op("edit", ref=index, before=current, after=(current + "\n" + link).strip())
+                fresh = self.op("prepare", session="next", prompt="Retry?")
+                self.assertIn(link, fresh["index"])
+                self.assertIn(initial, fresh["editable_index"]["text"])
+                self.assertIn("new operation", self.op("read", ref=f"[[{rule['ref']}]]")["text"])
+
     def test_atomic_edits_apply_to_original_in_every_order(self):
         pairs = [{"before":"甲", "after":"乙"}, {"before":"乙", "after":""}, {"before":"丙", "after":"甲甲"}]
         for order in permutations(pairs):

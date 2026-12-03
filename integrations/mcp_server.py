@@ -1,4 +1,4 @@
-"""Serve the bound wiki-memory project over MCP's UTF-8, newline-delimited stdio transport."""
+"""Serve the bound wiki-notes project over MCP's UTF-8, newline-delimited stdio transport."""
 import json
 from pathlib import Path
 import sqlite3

@@ -1,7 +1,7 @@
 import { properties, requiredFields, displayObject, liveIndex, fromMessage } from "../object_tools.mjs";
 import { requestMemory as request } from "../node_bridge.mjs";
 
-const memoryType = "wiki-memory-index";
+const memoryType = "wiki-notes-index";
 
 function session(ctx) {
   return "pi:" + ctx.sessionManager.getSessionId();
@@ -46,7 +46,7 @@ export default function wikiMemory(pi) {
     const index = await liveIndex(await prepare(ctx, event.messages), state(ctx),
       op => request(ctx.cwd, { ...op, session: session(ctx) }));
     // Pi applies this hook to a request copy. A view never enters the persistent transcript.
-    const messages = event.messages.filter(m => m.role !== "custom" || m.customType !== memoryType);
+    const messages = event.messages.filter(m => m.role !== "custom" || (m.customType !== memoryType && m.customType !== "wiki-memory-index"));
     const memory = { role: "custom", customType: memoryType, content: index, display: false, timestamp: 0 };
     return { messages: [memory, ...messages] };
   });

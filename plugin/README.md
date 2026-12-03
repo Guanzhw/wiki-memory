@@ -15,9 +15,9 @@
 在包含 `plugin/` 的项目根目录运行，或将该目录加入宿主的模块路径。
 
 ```python
-from plugin import WikiMemory
+from plugin import WikiNotes
 
-wiki = WikiMemory("/tmp/wiki-demo", "workshop")
+wiki = WikiNotes("/tmp/wiki-demo", "workshop")
 receipt = wiki.ingest("交接记录\r\n旧铜合金在 83 °C 完成测量。\r\n".encode("utf-8"))
 view = wiki.prepare("agent-a/task-2", "铜合金的实测温度是多少？",
                     {"public/job.txt": "请用该车间已经取得的证据。"})
@@ -30,7 +30,7 @@ full_source = wiki.read(receipt["source_path"], session="agent-a/task-2")
 
 ### 标准输入输出
 
-`python3 -B plugin/wiki_memory.py --store /tmp/wiki-demo --project workshop` 接受每行一个 JSON 对象，逐行返回 `{"ok":true,"result":...}` 或错误。可在同一个进程完成多次交互，也可以每次重启。绑定的物理路径由宿主设置，不出现在注入索引或模型工具返回的逻辑引用里。
+`python3 -B plugin/wiki_notes.py --store /tmp/wiki-demo --project workshop` 接受每行一个 JSON 对象，逐行返回 `{"ok":true,"result":...}` 或错误。可在同一个进程完成多次交互，也可以每次重启。绑定的物理路径由宿主设置，不出现在注入索引或模型工具返回的逻辑引用里。
 
 ```jsonl
 {"op":"ingest","source":"一份已结束的公开观察。"}
@@ -44,7 +44,7 @@ full_source = wiki.read(receipt["source_path"], session="agent-a/task-2")
 
 ### 选择 R02 紧凑阅读页
 
-Python 使用 `WikiMemory("/tmp/wiki-demo", "workshop", engine="r02")`，CLI 使用 `--engine r02`。显式 `r01` 沿用原 R01 数据路径。各引擎独立保存项目和会话，可在同一存储目录、相同项目键下并行试用。希望比较相同历史时，分别按原次序输入同一批已结束的观察。
+Python 使用 `WikiNotes("/tmp/wiki-demo", "workshop", engine="r02")`，CLI 使用 `--engine r02`。显式 `r01` 沿用原 R01 数据路径。各引擎独立保存项目和会话，可在同一存储目录、相同项目键下并行试用。希望比较相同历史时，分别按原次序输入同一批已结束的观察。
 
 R02 使用派生自提交 `e487dd68590041bad6c31808d64cb7de64b4e8f7` 的 `compact_wiki.Book` 实现。除 R01 所需的四个运行时文件外，分发时再保留 `plugin/engines/compact.py`。R02 和 R03 使用这份源码。写入回执对应生成阅读页后的原件、目录和索引。读者可打开 `[[briefs/history]]`、来源页 `[[briefs/S1]]`、先前输入页 `[[briefs/D1]]`，或沿链接读它们的原件。改名但字节相同的先前输入复用一份资料。
 
@@ -52,7 +52,7 @@ R02 使用派生自提交 `e487dd68590041bad6c31808d64cb7de64b4e8f7` 的 `compac
 
 ### 选择 R03 自适应阅读视图
 
-Python 使用 `WikiMemory(store, project, engine="r03")`，CLI 用 `--engine r03`。加入发布的第六个运行时文件 `plugin/engines/adaptive.py`。该引擎按正式候选 tag `candidate/r03`（`0f29b3bf02742b8792b1ae7dd3d6eb89a4a45fe9`）记录实验版本，直接复用 R01 归档与摘录、R02 的 `Book` 和 R03 的匹配、链接及呈现实现。
+Python 使用 `WikiNotes(store, project, engine="r03")`，CLI 用 `--engine r03`。加入发布的第六个运行时文件 `plugin/engines/adaptive.py`。该引擎按正式候选 tag `candidate/r03`（`0f29b3bf02742b8792b1ae7dd3d6eb89a4a45fe9`）记录实验版本，直接复用 R01 归档与摘录、R02 的 `Book` 和 R03 的匹配、链接及呈现实现。
 
 R03 始终按 R01 写入自己的原文库。在 `prepare` 时，如果超过 3000 个字符的某一份历史输入或独立观察具有同字节复用证据，就生成紧凑视图——相同内容至少出现在两个不同历史来源，或也出现在本次显式提供的工作文件。其余情况直接使用 R01 视图。返回字段 `branch` 为 `r01` 或 `shared_large_attachment`，`matched` 给出相应内容哈希、来源编号和是否与当前文件相同；紧凑分支还返回 `coverage`。
 
@@ -60,13 +60,13 @@ R03 始终按 R01 写入自己的原文库。在 `prepare` 时，如果超过 30
 
 ### 选择 R04 完整紧凑视图
 
-Python 使用 `WikiMemory(store, project, engine="r04")`，CLI 用 `--engine r04`。R04 可以用与 R03 相同的六份运行时文件独立部署。两个版本各有独立的持久项目和会话。R04 使用同一份冻结复用判定函数；`prepare` 返回 `branch="r01"` 或 `branch="r02"`，并按相应分支返回索引、锚点和匹配信息。
+Python 使用 `WikiNotes(store, project, engine="r04")`，CLI 用 `--engine r04`。R04 可以用与 R03 相同的六份运行时文件独立部署。两个版本各有独立的持久项目和会话。R04 使用同一份冻结复用判定函数；`prepare` 返回 `branch="r01"` 或 `branch="r02"`，并按相应分支返回索引、锚点和匹配信息。
 
 命中时，R04 为该会话生成整套 R02 阅读资料，再在生成后的快照上调用原 R02 渲染。打开 S 页可读原先的观察、提交和外部反馈；历史输入都保留自己的 D 页，即使只有其中一份大文件触发了切换。此时两个 INDEX 均与完整紧凑视图一致。没有命中时直接使用 R01 视图。持久层只做 R01 原文归档，会话切换不会改写归档。R04 的候选宿主适配器由 `candidate/r04`（`d305a8a47bec2dd551816827e47b36278fb06140`）固定，仅用于差分测试，运行产品入口不需要加载它或 Codex。
 
 ### 选择 R05 来源记录视图
 
-Python 使用 `WikiMemory(store, project, engine="r05")`，CLI 用 `--engine r05`。R05 仍用 R01 归档原始观察。它给每个会话生成 `records/S1.md` 等阅读页，在索引中分别呈现独立资料和以往的实际交付，保留出处、行号或字段路径。此前交付所据的输入、实际提交值、外部回复分别展示；没有回复和回复值为 `null` 可以区分。打开来源链接可核对逐字原件。
+Python 使用 `WikiNotes(store, project, engine="r05")`，CLI 用 `--engine r05`。R05 仍用 R01 归档原始观察。它给每个会话生成 `records/S1.md` 等阅读页，在索引中分别呈现独立资料和以往的实际交付，保留出处、行号或字段路径。此前交付所据的输入、实际提交值、外部回复分别展示；没有回复和回复值为 `null` 可以区分。打开来源链接可核对逐字原件。
 
 公开工作输入只用于当前查找、判断历史材料是否与手头文件重复。历史中的重复或大型附件可通过阅读页链接打开。根目录和项目目录的 INDEX 都显示本次任务的阅读视图。会话关闭后可用同一会话键重新打开；另一个会话可以看到不同的索引。阅读页和两个索引不会覆盖持久归档。
 
@@ -74,7 +74,7 @@ Python 使用 `WikiMemory(store, project, engine="r05")`，CLI 用 `--engine r05
 
 ### 选择 R06 重复历史附件引用
 
-Python 使用 `WikiMemory(store, project, engine="r06")`，CLI 用 `--engine r06`。R06 沿用 R01 的归档和索引生成，始终用持久原件选择证据。根 INDEX 注入当前任务的索引，项目 INDEX 仍保留归档导航。
+Python 使用 `WikiNotes(store, project, engine="r06")`，CLI 用 `--engine r06`。R06 沿用 R01 的归档和索引生成，始终用持久原件选择证据。根 INDEX 注入当前任务的索引，项目 INDEX 仍保留归档导航。
 
 某次历史提交的一份长字符串输入，如果其 UTF-8 内容与当前公开文件逐字相同，或在至少两份不同历史中出现，R06 会在该会话的阅读页中将该值显示为两个链接。一个指向完整输入，一个指向整份历史记录的原始字节。同时返回的 `records` 记录字段、原 JSON 值的字节起止位置和原件链接。未命中时返回 `branch="r01"`；命中时返回 `branch="refs"`。这也意味着：在命中会话中直接读历史来源路径可以读到带引用的版本，读 `original_path` 才能拿到完整逐字记录；读取工具按宿主约定将换行转为 LF。持久归档和其他会话的视图保持各自原有内容。
 
@@ -82,13 +82,13 @@ Python 使用 `WikiMemory(store, project, engine="r06")`，CLI 用 `--engine r06
 
 ### 选择 R07 初始资料完整索引
 
-Python 使用 `WikiMemory(store, project, engine="r07")`，CLI 用 `--engine r07`。R07 在 R03 的首次阅读流程中增加一种选择：当归档里全是独立来源、原有索引遗漏了部分原文、这些来源与当前工作文件都不重复，且导航和所有原文合计能装进原有的 3,000 字符视图时，根 INDEX 会完整引用每一份材料。项目目录的 INDEX 和原件仍可分别打开。只要有一份放不下、任何来源与手头文件逐字相同，或归档中已有历史交付，就沿用该任务原本的 R03 行为。
+Python 使用 `WikiNotes(store, project, engine="r07")`，CLI 用 `--engine r07`。R07 在 R03 的首次阅读流程中增加一种选择：当归档里全是独立来源、原有索引遗漏了部分原文、这些来源与当前工作文件都不重复，且导航和所有原文合计能装进原有的 3,000 字符视图时，根 INDEX 会完整引用每一份材料。项目目录的 INDEX 和原件仍可分别打开。只要有一份放不下、任何来源与手头文件逐字相同，或归档中已有历史交付，就沿用该任务原本的 R03 行为。
 
 完整引用出现时，`prepare` 的 `first_wiki` 字段给出来源数，`anchors` 含指向每份原件的链接目标和位置。复用大型附件时仍返回 R03 的 `shared_large_attachment` 分支及相应阅读页。运行包在 R03 六份文件之外携带 `plugin/engines/first.py`。冻结参考版本为 `candidate/r07`（`e4eeff0d5bd6c5a2da56404695450f593eb0401a`）。
 
 ### 持久化及可复核范围
 
-- R01 归档和视图排序直接加载仓库中的 `plugin/engines/source_wiki.py` 与 `plugin/engines/evidence.py`。依据为候选提交 `055ffe8e02099ad8f0cfd43c73fde6290ec01115`。独立分发时保留目录相对位置，运行时只需 `plugin/__init__.py`、`plugin/wiki_memory.py` 和这两个产品引擎文件，使用 Python 3.9+ 与标准库 SQLite。
+- R01 归档和视图排序直接加载仓库中的 `plugin/engines/source_wiki.py` 与 `plugin/engines/evidence.py`。依据为候选提交 `055ffe8e02099ad8f0cfd43c73fde6290ec01115`。独立分发时保留目录相对位置，运行时只需 `plugin/__init__.py`、`plugin/wiki_notes.py`、`plugin/wiki_memory.py`、`plugin/gardener.md` 和这两个产品引擎文件，使用 Python 3.9+ 与标准库 SQLite。
 - 原件、目录和持久索引均为普通 Markdown。每次新原件提交生成独立的项目快照；支持硬链接时重用未改文件，否则复制。项目局部 SQLite 记录已发布快照、会话视图，并串行化同一项目的写入。重复原字节沿用之前的快照。运行中断在发布前产生的临时/未引用快照不会成为当前项目；本实验入口不自动回收历史版本。
 - 每个会话基于自己的已发布快照。注入、读根 `INDEX.md` 以及搜索该文件都会看到同一个临时视图，磁盘上的索引保持持久正文。R01 会话中，项目 INDEX 别名仍显示持久正文。新来源不会在进行中会话的读写之间突然出现。显式读原件返回参考宿主的 UTF-8 文本视图；归档字节是否逐字一致可核对 ingest 回执的 SHA-256。
 - 这些接口覆盖上述引擎在冻结宿主中的归档和上下文呈现。其组成不包含全套产品操作、实时广播、多模态理解或自动选定生产版本。模型调用、提示注入时机与实际阅读选择由宿主负责。

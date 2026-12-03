@@ -1,4 +1,5 @@
-"""Public host API for versioned local file-backed wiki-memory engines."""
-from .wiki_memory import WikiMemory
+"""Public wiki-notes Python API."""
+from .wiki_memory import WikiNotes
 
-__all__ = ["WikiMemory"]
+WikiMemory = WikiNotes
+__all__ = ["WikiNotes", "WikiMemory"]

@@ -9,7 +9,7 @@ agent 决定哪些知识值得保存。适合留下的是下一次工作会用�
 准备 Git、Python 3.11+ 和一个支持的宿主。**在你实际工作的项目目录运行**。先把插件源码克隆到一个长期保留的位置：
 
 ```sh
-git clone https://github.com/Guanzhw/wiki-memory.git "$HOME/wiki-notes"
+git clone https://github.com/Guanzhw/wiki-notes.git "$HOME/wiki-notes"
 ```
 
 再按你的宿主选一行：
@@ -20,7 +20,7 @@ git clone https://github.com/Guanzhw/wiki-memory.git "$HOME/wiki-notes"
 | OpenCode | `python3 "$HOME/wiki-notes/integrations/opencode/install.py" --project .` | `py -3 "$HOME/wiki-notes/integrations/opencode/install.py" --project .` |
 | Pi | `pi install --local "$HOME/wiki-notes/integrations/pi"` | `pi install --local "$HOME/wiki-notes/integrations/pi"` |
 
-重新打开宿主。Codex 用户还需在 `/hooks` 中核对并信任 wiki-notes 的钩子，然后新开会话。安装器会引用上面的源码目录，移动源码后需要重新安装。GitHub 仓库沿用原名 `wiki-memory`；已有用户可以直接更新原 checkout。
+重新打开宿主。Codex 用户还需在 `/hooks` 中核对并信任 wiki-notes 的钩子，然后新开会话。安装器会引用上面的源码目录，移动源码后需要重新安装。已有用户可以直接更新原 checkout。
 
 ## 验证跨会话记忆
 
@@ -34,6 +34,7 @@ git clone https://github.com/Guanzhw/wiki-memory.git "$HOME/wiki-notes"
 
 - **入口自动出现。** 新会话和上下文压缩后，宿主会注入项目索引。agent 可以搜索页面、读取原文、原地编辑；多个 agent 修改同页时，互不重叠的修改可以保留。
 - **笔记按项目共享。** 同一 Git 仓库的子目录和 worktree 默认共用笔记，独立 clone 各有自己的库。多个项目可以显式共享一份约定。[跨项目配置](docs/usage.md#子项目与共享记忆)
+- **自动整理。** 为项目启动独立 gardener 后，时钟会检查笔记变更并调用所选宿主整理；交互会话关闭后仍可运行。也可以直接请当前 agent 整理某个主题。[配置自动整理](docs/usage.md#自动整理) · [从旧名升级](docs/usage.md#从-wiki-memory-升级)
 - **附件也能成为依据。** 例如把退款时序图存入笔记库，另一个会话可以按引用打开。图片、音频和视频实际能交给模型什么内容，取决于宿主。[媒体能力与示例](docs/usage.md#维护页面和媒体)
 
 ## 文档与验证
@@ -41,4 +42,4 @@ git clone https://github.com/Guanzhw/wiki-memory.git "$HOME/wiki-notes"
 - **安装、升级与排障** · [Codex CLI](integrations/codex/README.md) · [OpenCode](integrations/opencode/README.md) · [Pi](integrations/pi/README.md)
 - **接口与配置** · [六个 agent 工具、批量编辑和共享项目](docs/usage.md) · [Python 与 JSONL 接口](plugin/README.md)
 - **评测依据** · [七轮实验结果及适用范围](RESULTS.md)
-- **问题反馈** · [GitHub Issues](https://github.com/Guanzhw/wiki-memory/issues)
+- **问题反馈** · [GitHub Issues](https://github.com/Guanzhw/wiki-notes/issues)

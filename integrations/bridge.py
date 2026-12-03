@@ -9,11 +9,15 @@ import sqlite3
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from plugin.wiki_memory import route_request
+from plugin.wiki_notes import route_request
+
+
+def setting(name):
+    return os.environ.get("WIKI_NOTES_" + name, os.environ.get("WIKI_MEMORY_" + name))
 
 
 def store_path():
-    override = os.environ.get("WIKI_MEMORY_STORE")
+    override = setting("STORE")
     if override:
         return Path(override).expanduser().resolve()
     if sys.platform == "win32":
@@ -22,11 +26,13 @@ def store_path():
         base = Path.home() / "Library" / "Application Support"
     else:
         base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
-    return base / "wiki-memory"
+    legacy = base / "wiki-memory"
+    current = base / "wiki-notes"
+    return legacy if legacy.is_dir() and not current.exists() else current
 
 
 def project_key(project_dir):
-    explicit = os.environ.get("WIKI_MEMORY_PROJECT")
+    explicit = setting("PROJECT")
     if explicit:
         return explicit
     directory = Path(project_dir).expanduser().resolve(strict=True)
@@ -48,10 +54,16 @@ def project_key(project_dir):
     return os.path.normcase(str(directory))
 
 
+def bound_project(directory):
+    return setting("PROJECT") or "repo-" + hashlib.sha256(project_key(directory).encode()).hexdigest()
+
+
 def shared_projects(directory):
     directory = Path(directory).resolve()
     for root in (directory, *directory.parents):
-        config = root / ".wiki-memory.json"
+        config = root / ".wiki-notes.json"
+        if not config.exists():
+            config = root / ".wiki-memory.json"
         if config.is_file():
             links = json.loads(config.read_text(encoding="utf-8")).get("shared_projects", {})
             if not isinstance(links, dict):
@@ -88,8 +100,7 @@ def run_request(project_dir, request):
         request = {**request, "attachment": {"filename": source.name,
                    "media_type": mimetypes.guess_type(source.name)[0],
                    "base64": base64.b64encode(source.read_bytes()).decode()}}
-    key = project_key(project_dir)
-    current = os.environ.get("WIKI_MEMORY_PROJECT") or "repo-" + hashlib.sha256(key.encode()).hexdigest()
+    current = bound_project(project_dir)
     peers = shared_projects(project_dir) if op == "prepare" else {}
     return route_request(store_path(), current, request, peers=peers)
 

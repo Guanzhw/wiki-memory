@@ -57,10 +57,10 @@ try {
       async view() {
         const messages = await runner.emitContext(session.buildSessionContext().messages);
         assert.deepEqual(errorsSeen, []);
-        const copies = messages.filter(m => m.role === "custom" && m.customType === "wiki-memory-index");
+        const copies = messages.filter(m => m.role === "custom" && m.customType === "wiki-notes-index");
         assert.equal(copies.length, 1);
-        assert.equal((await runner.emitContext(messages)).filter(m => m.customType === "wiki-memory-index").length, 1);
-        assert.equal(session.getEntries().some(e => e.message?.customType === "wiki-memory-index"), false);
+        assert.equal((await runner.emitContext(messages)).filter(m => m.customType === "wiki-notes-index").length, 1);
+        assert.equal(session.getEntries().some(e => e.message?.customType === "wiki-notes-index"), false);
         const sent = convertToLlm(messages).find(m =>
           m.role === "user" && Array.isArray(m.content) && m.content.some(b => b.text === copies[0].content));
         assert.ok(sent, "Pi includes the index in the actual model message representation");

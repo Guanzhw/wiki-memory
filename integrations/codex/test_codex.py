@@ -51,7 +51,7 @@ class AppServer:
                 if event['method'] != 'mcpServer/elicitation/request' or expected_tool is None:
                     raise AssertionError(event['method'])
                 thread, name, args = expected_tool
-                matches = (p['threadId'] == thread and p['serverName'] == 'wiki_memory'
+                matches = (p['threadId'] == thread and p['serverName'] == 'wiki_notes'
                            and p['_meta']['codex_approval_kind'] == 'mcp_tool_call'
                            and p['_meta']['tool_params'] == args and f'"{name}"' in p['message'])
                 if not matches:
@@ -63,7 +63,7 @@ class AppServer:
                 return
 
     def tool(self, thread, name, **arguments):
-        result = self.request('mcpServer/tool/call', {'threadId': thread, 'server': 'wiki_memory',
+        result = self.request('mcpServer/tool/call', {'threadId': thread, 'server': 'wiki_notes',
                               'tool': name, 'arguments': arguments})
         if result.get('isError'):
             raise AssertionError(result)
@@ -124,12 +124,12 @@ def provider_tool_turn(app, server, thread, tool, arguments, raw=False):
     server.turn_requests.clear()
     server.trace_turn = True
     server.next_call = {'id': 'fc_' + uuid4().hex, 'type': 'function_call',
-                        'namespace': 'mcp__wiki_memory', 'name': tool, 'call_id': call_id,
+                        'namespace': 'mcp__wiki_notes', 'name': tool, 'call_id': call_id,
                         'arguments': json.dumps(arguments), 'status': 'completed'}
     app.turn(thread, 'Run the memory integration check.', (thread, tool, arguments))
     server.trace_turn = False
     initial, followup = server.turn_requests
-    advertised = next(item for item in initial['tools'] if item.get('name') == 'mcp__wiki_memory')
+    advertised = next(item for item in initial['tools'] if item.get('name') == 'mcp__wiki_notes')
     assert tool in [item['name'] for item in advertised['tools']]
     output, = [item['output'] for item in followup['input']
                if item.get('type') == 'function_call_output' and item.get('call_id') == call_id]
@@ -152,7 +152,7 @@ class CodexIntegration(unittest.TestCase):
                 self.assertTrue(raw.startswith(original))
                 parsed = tomllib.loads(raw.decode('utf-8-sig'))
                 self.assertEqual(len(parsed['hooks']['SessionStart']), 1)
-                self.assertEqual(parsed['mcp_servers']['wiki_memory']['args'][-1], str(project.resolve()))
+                self.assertEqual(parsed['mcp_servers']['wiki_notes']['args'][-1], str(project.resolve()))
             subprocess.run(INSTALL + [str(project), '--remove'], check=True, capture_output=True)
             self.assertEqual(config.read_bytes(), original)
 
@@ -187,7 +187,7 @@ class CodexIntegration(unittest.TestCase):
             app.send({'method':'initialized'})
             hooks = app.request('hooks/list', {'cwds':[str(project)]})['data'][0]['hooks']
             trusted = {h['key']: {'trusted_hash': h['currentHash']} for h in hooks
-                       if h['statusMessage'] in ('Reading project memory', 'Checking project memory changes')}
+                       if h['statusMessage'] in ('Reading project notes', 'Checking project note changes')}
             self.assertEqual(len(trusted), 3)
             # Trust only our fixture handler in this disposable test profile, as the /hooks UI does.
             app.request('config/batchWrite', {'edits':[{'keyPath':'hooks.state','mergeStrategy':'upsert',
@@ -204,7 +204,7 @@ class CodexIntegration(unittest.TestCase):
             self.assertNotEqual(writer, reader)
             png = 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR4nGN4ZyxIEmIY1TCqYfhqAACLizIQZbQGJAAAAABJRU5ErkJggg=='
             image = app.tool(writer, 'wiki_create', attachment={'filename':'preview.png', 'media_type':'image/png', 'base64':png})
-            returned = app.request('mcpServer/tool/call', {'threadId': reader, 'server': 'wiki_memory',
+            returned = app.request('mcpServer/tool/call', {'threadId': reader, 'server': 'wiki_notes',
                                    'tool': 'wiki_read', 'arguments': {'ref': image['ref']}})
             self.assertEqual(returned['content'][1]['data'], png)
             self.assertEqual(returned['content'][1]['type'], 'image')

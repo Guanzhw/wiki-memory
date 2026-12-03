@@ -1,6 +1,6 @@
 # OpenCode 接入 wiki-notes
 
-从本仓库根目录运行安装器，`--project` 指向要让 OpenCode 使用记忆的项目。保留这一份 checkout 和安装时的 Python 解释器。安装器在目标项目生成一个 `.opencode/plugins/wiki-memory.js` 加载文件。已有的 `opencode.json` 配置可以继续使用。
+从本仓库根目录运行安装器，`--project` 指向要让 OpenCode 使用记忆的项目。保留这一份 checkout 和安装时的 Python 解释器。安装器在目标项目生成一个 `.opencode/plugins/wiki-notes.js` 加载文件。已有的 `opencode.json` 配置可以继续使用。
 
 Linux、macOS 或 WSL（Python 3.9+）
 
@@ -18,7 +18,7 @@ Set-Location 'D:\WorkSpace\my-project'
 opencode
 ```
 
-已经打开的 OpenCode 请在该项目重新启动或重载插件。OpenCode 1.x 会按其标准插件流程安装它自己的 `@opencode-ai/plugin` SDK。移动仓库或 Python 后，重跑安装命令即可更新加载文件。删除项目的 `.opencode/plugins/wiki-memory.js` 即可卸载接入，已写入的记忆仍可供其他宿主读取。加载文件引用当前机器的绝对路径，团队成员应在各自的机器上运行安装器。
+已经打开的 OpenCode 请在该项目重新启动或重载插件。OpenCode 1.x 会按其标准插件流程安装它自己的 `@opencode-ai/plugin` SDK。移动仓库或 Python 后，重跑安装命令即可更新加载文件。删除项目的 `.opencode/plugins/wiki-notes.js` 即可卸载接入，已写入的记忆仍可供其他宿主读取。加载文件引用当前机器的绝对路径，团队成员应在各自的机器上运行安装器。
 
 页面编辑、INDEX、媒体和各宿主能够返回的内容见[统一工具示例](../../docs/usage.md#维护页面和媒体)。
 
@@ -31,7 +31,7 @@ opencode
 
 OpenCode 2 在主模型请求的 system 中加入索引；OpenCode 1.19 在即将发出的用户消息中附上一段独立的项目记忆。索引依据当前任务生成，工具连续调用期间维持同一份快照；同一回合中刚写入的内容，会在下一条用户任务或压缩后的下一次上下文组装时进入新索引。agent 自行选择需要保存的观察。
 
-两个版本使用同一个 Python R07 引擎。使用同一个操作系统用户、项目和存储设置时，其他支持的宿主也能读取这些原件。`WIKI_MEMORY_STORE` 可指定存储目录，`WIKI_MEMORY_PROJECT` 可显式绑定项目。OpenCode 连接远端 server 时，安装器要在运行该 server 的机器和 checkout 中执行。[OpenCode 官方插件文档](https://opencode.ai/docs/plugins/) · [官方宿主钩子](https://opencode.ai/docs/build/plugins/server/)
+两个版本使用同一个 Python R07 引擎。使用同一个操作系统用户、项目和存储设置时，其他支持的宿主也能读取这些原件。`WIKI_NOTES_STORE` 可指定存储目录，`WIKI_NOTES_PROJECT` 可显式绑定项目。OpenCode 连接远端 server 时，安装器要在运行该 server 的机器和 checkout 中执行。[OpenCode 官方插件文档](https://opencode.ai/docs/plugins/) · [官方宿主钩子](https://opencode.ai/docs/build/plugins/server/)
 
 ## 离线验证
 

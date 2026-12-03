@@ -15,7 +15,7 @@ pi list
 
 重新打开 Pi，或在现有会话运行 `/reload`。Pi 会在受信任的项目里加载项目级配置。希望所有项目都能使用时，运行 `pi install "/absolute/path/to/wiki-notes/integrations/pi"`。个人安装仍按工作项目分别保存记忆。只试用一次也可以运行 `pi -e "/absolute/path/to/wiki-notes/integrations/pi/index.js"`。[Pi 官方包管理说明](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/packages.md) · [扩展说明](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/extensions.md)
 
-扩展会调用 `python3`，在 Windows 上尝试 `python` 或 `py -3`。需要指定解释器时，设置 `WIKI_MEMORY_PYTHON` 为可执行文件路径。Python 桥接和冻结引擎只使用标准库，扩展使用 Node 内置模块。
+扩展会调用 `python3`，在 Windows 上尝试 `python` 或 `py -3`。需要指定解释器时，设置 `WIKI_NOTES_PYTHON` 为可执行文件路径。Python 桥接和冻结引擎只使用标准库，扩展使用 Node 内置模块。
 
 ## 验证
 

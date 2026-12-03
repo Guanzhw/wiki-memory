@@ -54,6 +54,8 @@ class Fixture(BaseHTTPRequestHandler):
                 call = ("wiki_create", {"attachment_path": "sample.png"})
             elif latest == "fixture-read-image":
                 call = ("wiki_read", {"ref": self.server.image_ref})
+            elif latest.startswith("Run the scheduled wiki-notes gardener"):
+                call = ("wiki_read", {"ref": "wiki-notes://guides/gardener"})
             elif latest == READ:
                 links = LINK.findall("\n".join(message_text(m) for m in msgs if m["role"] == "user"))
                 if links:
@@ -205,6 +207,16 @@ def run(binary):
         assert original == fixture.source
         print(f"Pi {version}: two CLI sessions {writer}, {reader}; four loopback requests; "
               f"wiki_create receipt {receipt['source_path']}, fresh dispatch index and wiki_read original verified.")
+        scheduled = [sys.executable, "-B", str(HERE.parent / "gardener.py"),
+                     "--project", str(project), "--host", "pi", "--executable", str(binary),
+                     "--model", "wiki-fixture/replay"]
+        before = len(fixture.requests)
+        first_tick = subprocess.run(scheduled, env=env, capture_output=True, text=True, timeout=40, check=True)
+        assert "review completed" in first_tick.stdout and len(fixture.requests) == before + 2
+        assert 'before=""' in message_text(fixture.requests[-1]["messages"][-1])
+        idle_tick = subprocess.run(scheduled, env=env, capture_output=True, text=True, timeout=40, check=True)
+        assert "unchanged" in idle_tick.stdout and len(fixture.requests) == before + 2
+        print("PASS scheduled gardener launched Pi, read the built-in guide, then skipped the unchanged project")
         for seed in (7, 31):
             original_png = sample_png(seed)
             path = project / "sample.png"

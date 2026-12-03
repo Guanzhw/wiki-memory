@@ -1,4 +1,4 @@
-"""Install the wiki-memory server and lifecycle hook for one Codex project."""
+"""Install the wiki-notes server and lifecycle hook for one Codex project."""
 import argparse
 import base64
 import json
@@ -10,9 +10,12 @@ import sys
 import tempfile
 import tomllib
 
-BEGIN = "# >>> wiki-memory for Codex >>>"
+BEGIN = "# >>> wiki-notes for Codex >>>"
 BEGIN_JOINED = BEGIN + " (preceding newline added by installer)"
-END = "# <<< wiki-memory for Codex <<<"
+END = "# <<< wiki-notes for Codex <<<"
+OLD_BEGIN = "# >>> wiki-memory for Codex >>>"
+OLD_JOINED = OLD_BEGIN + " (preceding newline added by installer)"
+OLD_END = "# <<< wiki-memory for Codex <<<"
 HERE = Path(__file__).resolve().parent
 
 
@@ -38,22 +41,22 @@ def config_block(project, begin=BEGIN):
         return json.dumps(value, ensure_ascii=False)
     return "\n".join((
         begin,
-        "[mcp_servers.wiki_memory]",
+        "[mcp_servers.wiki_notes]",
         "command = " + quote(interpreter),
         "args = " + quote(args),
-        'env_vars = ["WIKI_MEMORY_STORE", "WIKI_MEMORY_PROJECT", "XDG_DATA_HOME", "LOCALAPPDATA"]',
+        'env_vars = ["WIKI_NOTES_STORE", "WIKI_NOTES_PROJECT", "WIKI_MEMORY_STORE", "WIKI_MEMORY_PROJECT", "XDG_DATA_HOME", "LOCALAPPDATA"]',
         "",
         "[[hooks.SessionStart]]",
         'matcher = "^(startup|resume|clear|compact|fork)$"',
         "[[hooks.SessionStart.hooks]]",
         'type = "command"',
         "command = " + quote(hook),
-        'statusMessage = "Reading project memory"',
+        'statusMessage = "Reading project notes"',
         "additionalContextLimit = 0",
         *[line for event in ("UserPromptSubmit", "PostToolUse") for line in (
             "", "[[hooks." + event + "]]", "[[hooks." + event + ".hooks]]",
             'type = "command"', "command = " + quote(hook),
-            'statusMessage = "Checking project memory changes"', "additionalContextLimit = 0")],
+            'statusMessage = "Checking project note changes"', "additionalContextLimit = 0")],
         END,
         "",
     ))
@@ -68,14 +71,14 @@ def update(project, remove=False):
     bom = b"\xef\xbb\xbf" if previous.startswith(b"\xef\xbb\xbf") else b""
     text = previous[len(bom):].decode("utf-8")
     lines = text.splitlines(keepends=True)
-    starts = [i for i,line in enumerate(lines) if line.rstrip("\r\n") in (BEGIN, BEGIN_JOINED)]
-    ends = [i for i,line in enumerate(lines) if line.rstrip("\r\n") == END]
+    starts = [i for i,line in enumerate(lines) if line.rstrip("\r\n") in (BEGIN, BEGIN_JOINED, OLD_BEGIN, OLD_JOINED)]
+    ends = [i for i,line in enumerate(lines) if line.rstrip("\r\n") in (END, OLD_END)]
     if starts or ends:
         if len(starts) != 1 or len(ends) != 1 or starts[0] >= ends[0]:
-            raise ValueError(f"Cannot identify the existing wiki-memory block in {path}")
+            raise ValueError(f"Cannot identify the existing wiki-notes block in {path}")
         before = "".join(lines[:starts[0]])
         after = "".join(lines[ends[0] + 1:])
-        if not after and lines[starts[0]].rstrip("\r\n") == BEGIN_JOINED:
+        if not after and lines[starts[0]].rstrip("\r\n") in (BEGIN_JOINED, OLD_JOINED):
             before = before.removesuffix("\n").removesuffix("\r")
         original = before + after
     else:
@@ -83,8 +86,8 @@ def update(project, remove=False):
     if remove:
         updated = original
     else:
-        if "wiki_memory" in tomllib.loads(original).get("mcp_servers", {}):
-            raise ValueError(f"An existing wiki_memory MCP server in {path} needs review")
+        if "wiki_notes" in tomllib.loads(original).get("mcp_servers", {}):
+            raise ValueError(f"An existing wiki_notes MCP server in {path} needs review")
         separator = "\r\n" if "\r\n" in text else "\n"
         begin = BEGIN
         if original and not original.endswith("\n"):
@@ -117,7 +120,7 @@ def main():
     try:
         print(update(args.project.resolve(), args.remove))
     except (OSError, ValueError) as error:
-        parser.exit(1, f"wiki-memory: {error}\n")
+        parser.exit(1, f"wiki-notes: {error}\n")
 
 
 if __name__ == "__main__":
